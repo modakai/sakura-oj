@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
+import { useRouter, useRoute, type RouteRecordRaw } from 'vue-router'
 import { useBreakpoint } from '@/hooks/useBreakpoint'
 import { routes } from '@/router/routes'
 import { useUserStore } from '@/stores/user'
+import { hasAccess } from '@/utils/accessUtil'
 const { breakpoint, isMobile } = useBreakpoint()
 const userStore = useUserStore()
 
@@ -13,6 +14,16 @@ const menuMode = computed(() => (isMobile() ? 'vertical' : 'horizontal'))
 
 const router = useRouter()
 const route = useRoute()
+const visibleRoutes = computed((): RouteRecordRaw[] => routes.filter(item => {
+  if (item.meta?.hidden) {
+    return false
+  }
+  if (item.meta?.access) {
+    console.log('item.meta?.access', item.meta?.access)
+    return hasAccess(userStore.userInfo, item.meta?.access)
+  }
+  return true
+}))
 
 // 使用计算属性来跟踪当前路由路径，确保刷新页面后也能保持当前菜单激活状态
 const selectedKeys = computed(() => [route.path])
@@ -31,8 +42,8 @@ const handleSelect = (key: string) => {
       <!-- 桌面端导航 -->
       <div class="desktop-menu">
         <a-menu :mode="menuMode" :breakpoint="breakpoint" :selected-keys="selectedKeys" @menu-item-click="handleSelect">
-          <a-menu-item v-for="route in routes" :key="route.path">
-            {{ route.meta.title }}
+          <a-menu-item v-for="item in visibleRoutes" :key="item.path">
+            {{ item.meta?.title }}
           </a-menu-item>
         </a-menu>
       </div>

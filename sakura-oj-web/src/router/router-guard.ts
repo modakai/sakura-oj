@@ -1,6 +1,6 @@
 import router from './index'
 import { useUserStore } from '@/stores/user'
-
+import { hasAccess } from '@/utils/accessUtil'
 // 添加全局前置守卫
 router.beforeEach((to, from, next) => {
   // 获取用户存储
@@ -12,7 +12,7 @@ router.beforeEach((to, from, next) => {
   // 如果路由需要权限校验
   if (accessPermission) {
     // 检查用户是否有该权限
-    if (userStore.hasRole(accessPermission)) {
+    if (hasAccess(userStore.userInfo, accessPermission)) {
       // 有权限，允许访问
       next()
     } else {

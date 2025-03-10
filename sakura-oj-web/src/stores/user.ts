@@ -1,3 +1,4 @@
+import { AccessEnum } from '@/utils/accessUtil'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
@@ -8,7 +9,7 @@ export const useUserStore = defineStore('user', () =>  {
     // 登录用户信息
     const userInfo = ref({
         username: 'sakura',
-        role: 'admin'
+        userRole: AccessEnum.ADMIN
     })
     
     // 获取用户信息
@@ -16,14 +17,8 @@ export const useUserStore = defineStore('user', () =>  {
         return userInfo.value
     }
     
-    // 检查用户是否有指定权限
-    const hasRole = (role: string) => {
-        return userInfo.value.role === role
-    }
-    
     return {
         userInfo,
         getUserInfo,
-        hasRole
     }
 })
