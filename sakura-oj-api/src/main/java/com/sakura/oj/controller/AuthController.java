@@ -5,12 +5,16 @@ import com.sakura.oj.common.ErrorCode;
 import com.sakura.oj.common.ResultUtils;
 import com.sakura.oj.exception.BusinessException;
 import com.sakura.oj.model.dto.auth.AuthRequest;
+import com.sakura.oj.model.dto.user.UserRegisterRequest;
+import com.sakura.oj.model.entity.User;
 import com.sakura.oj.model.vo.LoginUserVO;
 import com.sakura.oj.service.AuthStrategy;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import com.sakura.oj.service.UserService;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.web.bind.annotation.*;
+
+import javax.annotation.Resource;
+import javax.servlet.http.HttpServletRequest;
 
 /**
  * 系统认证接口
@@ -23,6 +27,8 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     // region 登录相关
+    @Resource
+    private UserService userService;
 
     /**
      * 用户登录
@@ -37,6 +43,51 @@ public class AuthController {
         }
         LoginUserVO loginUserVO = AuthStrategy.login(authRequest);
         return ResultUtils.success(loginUserVO);
+    }
+
+    /**
+     * 用户注册
+     *
+     * @param userRegisterRequest {@link UserRegisterRequest}
+     */
+    @PostMapping("/register")
+    public BaseResponse<Long> userRegister(@RequestBody UserRegisterRequest userRegisterRequest) {
+        if (userRegisterRequest == null) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR);
+        }
+        String userAccount = userRegisterRequest.getUserAccount();
+        String userPassword = userRegisterRequest.getUserPassword();
+        String checkPassword = userRegisterRequest.getCheckPassword();
+        if (StringUtils.isAnyBlank(userAccount, userPassword, checkPassword)) {
+            return null;
+        }
+        long result = userService.userRegister(userAccount, userPassword, checkPassword);
+        return ResultUtils.success(result);
+    }
+
+    // endregion
+
+    /**
+     * 用户注销
+     */
+    @PostMapping("/logout")
+    public BaseResponse<Boolean> userLogout(HttpServletRequest request) {
+        if (request == null) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR);
+        }
+        boolean result = userService.userLogout(request);
+        return ResultUtils.success(result);
+    }
+
+    /**
+     * 获取当前登录用户
+     *
+     * @return {@link LoginUserVO}
+     */
+    @GetMapping("/get/user")
+    public BaseResponse<LoginUserVO> getLoginUser(HttpServletRequest request) {
+        User user = userService.getLoginUser(request);
+        return ResultUtils.success(userService.getLoginUserVO(user));
     }
 
 }
