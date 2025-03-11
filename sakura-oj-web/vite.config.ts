@@ -50,17 +50,16 @@ export default defineConfig(({ mode }) => {
       'process.env': env
     },
     // 服务器配置
-    // server: {
-    //   port: 3100,
-    //   open: true,
-    //   cors: true,
-    //   proxy: {
-    //     '/api': {
-    //       target: env.VITE_API_PROXY_URL || 'http://localhost:9990',
-    //       changeOrigin: true,
-    //       rewrite: (path) => path.replace(/^\/api/, '')
-    //     }
-    //   }
-    // }
+    server: {
+      open: true,
+      cors: true,
+      proxy: {
+        '/api': {
+          target: env.VITE_API_PROXY_URL || 'http://localhost:8127/api',
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/api/, '')
+        }
+      }
+    }
   }
 })

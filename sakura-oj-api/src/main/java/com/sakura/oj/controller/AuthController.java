@@ -84,7 +84,7 @@ public class AuthController {
      *
      * @return {@link LoginUserVO}
      */
-    @GetMapping("/get/user")
+    @GetMapping("/userinfo")
     public BaseResponse<LoginUserVO> getLoginUser(HttpServletRequest request) {
         User user = userService.getLoginUser(request);
         return ResultUtils.success(userService.getLoginUserVO(user));
