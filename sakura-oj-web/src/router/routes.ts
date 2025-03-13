@@ -6,6 +6,8 @@ import type { RouteRecordRaw } from 'vue-router'
 declare module 'vue-router' {
   interface RouteMeta {
     title: string
+    // 是否需要登录
+    isLogin: boolean
     // 路由权限
     access?: string
     // 是否显示在菜单中
@@ -18,7 +20,7 @@ export const routes: RouteRecordRaw[] = [
     path: '/',
     name: 'home',
     component: () => import('@components/HelloWorld.vue'),
-    meta: { title: '首页' }
+    meta: { title: '首页', isLogin: false }
   },
   {
     path: '/about',
@@ -26,7 +28,14 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@components/About.vue'),
     meta: {
       title: '关于',
-      access: AccessEnum.ADMIN
+      access: AccessEnum.ADMIN,
+      isLogin: false
     }
+  },
+  {
+    path: '/login',
+    name: 'login',
+    component: () => import('@/views/Login.vue'),
+    meta: { title: '登录', isLogin: false, hidden: true }
   }
 ]

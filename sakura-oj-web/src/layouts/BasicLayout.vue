@@ -45,7 +45,7 @@ const { breakpoint, isMobile, isTablet, isDesktop } = useBreakpoint();
 
 #basic-layout .content {
   flex: 1;
-  background: linear-gradient(to right, #bbb, #fff);
+  background: linear-gradient(135deg, #f5f7fa 0%, #f8e7ed 100%);
   padding: 16px;
 }
 
@@ -113,5 +113,14 @@ const { breakpoint, isMobile, isTablet, isDesktop } = useBreakpoint();
 
 #basic-layout.tablet .content {
   background: linear-gradient(135deg, #bbb, #fff);
+}
+
+@keyframes sakura-fall {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 100% 100%;
+  }
 }
 </style>

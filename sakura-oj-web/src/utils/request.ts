@@ -91,15 +91,15 @@ function responseHandler(
     }
 
     // 弹出 arco Design 的 Modal 提示框
-    Modal.info({
-      title: '未登录',
-      content: '您尚未登录，是否跳转到登录页？',
-      cancelText: '取消',
-      okText: '确认',
-      onOk: () => {
-        router.replace(`/login?redirect=${encodeURIComponent(currentPath)}`)
-      }
-    });
+    // Modal.info({
+    //   title: '未登录',
+    //   content: '您尚未登录，是否跳转到登录页？',
+    //   cancelText: '取消',
+    //   okText: '确认',
+    //   onOk: () => {
+    //     router.replace(`/login?redirect=${encodeURIComponent(currentPath)}`)
+    //   }
+    // });
 
     // 抛出错误以中断后续逻辑
     return

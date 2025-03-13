@@ -50,7 +50,7 @@ const handleSelect = (key: string) => {
     </a-col>
     <a-col flex="100px">
       <div>
-        {{ userStore.userInfo.username }}
+        {{ userStore.userInfo?.userName }}
       </div>
     </a-col>
   </a-row>
