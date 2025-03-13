@@ -27,6 +27,6 @@ export function logoutApi() {
  * @returns 
  */
 export function getUserInfoApi() {
-    return useGet<API.LoginUser>('/auth/userInfo')
+    return useGet<API.LoginUser>('/auth/userinfo')
 }
 

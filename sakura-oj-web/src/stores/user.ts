@@ -15,8 +15,8 @@ export const useUserStore = defineStore('user', () => {
       // 登录
       const res = await loginApi(params)
       userInfo.value = res.data
-    } catch (error) {
-      console.error(error)
+    } catch (error: any) {
+      throw new Error(error.message)
     }
   }
 

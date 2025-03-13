@@ -86,11 +86,9 @@ const form = reactive({
 const rules = {
   userAccount: [
     { required: true, message: '请输入账号' },
-    { minLength: 4, message: '账号长度不能小于4个字符' }
   ],
   userPassword: [
     { required: true, message: '请输入密码' },
-    { minLength: 6, message: '密码长度不能小于6个字符' }
   ]
 }
 
