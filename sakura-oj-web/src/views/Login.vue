@@ -44,11 +44,6 @@
             </a-input-password>
           </a-form-item>
           
-          <div class="login-options">
-            <a-checkbox v-model="rememberMe">记住我</a-checkbox>
-            <a-link>忘记密码？</a-link>
-          </div>
-          
           <a-form-item>
             <a-button 
               type="primary" 
@@ -61,10 +56,10 @@
             </a-button>
           </a-form-item>
           
-          <div class="register-link">
+          <!-- <div class="register-link">
             <span>还没有账号？</span>
             <a-link>立即注册</a-link>
-          </div>
+          </div> -->
         </a-form>
       </div>
     </div>
@@ -82,7 +77,6 @@ const router = useRouter()
 const userStore = useUserStore()
 const formRef = ref()
 const loading = ref(false)
-const rememberMe = ref(false)
 
 const form = reactive({
   userAccount: '',
@@ -111,9 +105,7 @@ const handleSubmit = async (data: {
     await userStore.login({
       authType: 'password',
       data: JSON.stringify({ 
-        username: form.userAccount, 
-        password: form.userPassword,
-        rememberMe: rememberMe.value
+       ...form
       })
     })
     

@@ -46,7 +46,7 @@ export interface RequestConfigExtra {
 }
 
 const instance: AxiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_APP_BASE_API ?? '/',
+  baseURL: import.meta.env.VITE_API_BASE_URL ?? '/',
   timeout: 60000,
   headers: { 'Content-Type': ContentTypeEnum.JSON }
 })

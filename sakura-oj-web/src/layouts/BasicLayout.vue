@@ -20,7 +20,7 @@ const { breakpoint, isMobile, isTablet, isDesktop } = useBreakpoint();
           <router-view></router-view>
         </div>
       </a-layout-content>
-      <a-layout-footer class="footer">sakura-oj by sakura</a-layout-footer>
+      <a-layout-footer class="footer">© 2024 Sakura OJ. All rights reserved.</a-layout-footer>
     </a-layout>
   </div>
 </template>
@@ -30,6 +30,7 @@ const { breakpoint, isMobile, isTablet, isDesktop } = useBreakpoint();
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  background: linear-gradient(135deg, #f5f7fa 0%, #f8e7ed 100%);
 }
 
 #basic-layout .header {
@@ -58,7 +59,7 @@ const { breakpoint, isMobile, isTablet, isDesktop } = useBreakpoint();
 #basic-layout .footer {
   text-align: center;
   line-height: 40px;
-  background-color: #efefef;
+  /* background-color: #efefef; */
   height: 40px;
 }
 
