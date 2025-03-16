@@ -36,9 +36,10 @@ create table if not exists problem
     content      text                               null comment '内容',
     submit_num   int      default 0                 not null comment '提交数',
     accepted_num int      default 0                 not null comment '通过数',
-    difficulty   char(6) comment '难度；EASY简单，MEDIUM中等，HARD困难',
+    difficulty   char(6)  default 'EASY'            not null comment '难度；EASY简单，MEDIUM中等，HARD困难',
     judge_config text                               null comment '判题配置（json 对象）',
     user_id      bigint                             not null comment '创建用户 id',
+    status       tinyint  default 0                 not null comment '题目状态：0-默认，1-已发布',
     create_time  datetime default CURRENT_TIMESTAMP not null comment '创建时间',
     update_time  datetime default CURRENT_TIMESTAMP not null on update CURRENT_TIMESTAMP comment '更新时间',
     is_delete    tinyint  default 0                 not null comment '是否删除',
@@ -126,8 +127,9 @@ create table if not exists solution_comment
 -- 标签表
 create table if not exists tag
 (
-    id   bigint auto_increment comment 'id' primary key,
-    name varchar(64) not null comment '标签名称',
+    id       bigint auto_increment comment 'id' primary key,
+    name     varchar(64)      not null comment '标签名称',
+    category int(2) default 0 not null comment '标签分类（0: 基本; 1: 算法; 2：基本数据结构；3：高级数据结构；4：技巧；5: 数学；6:其他；7：语言）',
     unique index idx_name (name)
 ) comment '标签表' collate = utf8mb4_unicode_ci;
 

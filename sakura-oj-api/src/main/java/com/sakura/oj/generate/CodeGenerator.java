@@ -30,9 +30,9 @@ public class CodeGenerator {
     public static void main(String[] args) throws TemplateException, IOException {
         // 指定生成参数
         String packageName = "com.sakura.oj";
-        String dataName = "题目";
-        String dataKey = "problem";
-        String upperDataKey = "Problem";
+        String dataName = "标签";
+        String dataKey = "tag";
+        String upperDataKey = "Tag";
 
         // 封装生成参数
         Map<String, Object> dataModel = new HashMap<>();
