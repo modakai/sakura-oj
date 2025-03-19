@@ -12,7 +12,6 @@ import com.sakura.oj.model.entity.Problem;
 import com.sakura.oj.model.vo.ProblemVO;
 import com.sakura.oj.service.ProblemService;
 import com.sakura.oj.service.ProblemTagService;
-import com.sakura.oj.service.UserService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -29,9 +28,6 @@ import java.util.stream.Collectors;
 @Service
 @Slf4j
 public class ProblemServiceImpl extends ServiceImpl<ProblemMapper, Problem> implements ProblemService {
-
-    @Resource
-    private UserService userService;
 
     @Resource
     private ProblemTagService problemTagService;
@@ -103,7 +99,8 @@ public class ProblemServiceImpl extends ServiceImpl<ProblemMapper, Problem> impl
         // 对象转封装类
         ProblemVO problemVO = ProblemVO.objToVo(problem);
 
-        // todo 标签信息
+        List<String> tags = problemTagService.listByProblemId(problemVO.getId());
+        problemVO.setTags(tags);
         // todo 用例信息
 
         return problemVO;

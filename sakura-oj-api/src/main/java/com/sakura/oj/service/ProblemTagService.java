@@ -18,4 +18,11 @@ public interface ProblemTagService extends IService<ProblemTag> {
      */
     List<Long> getProblemIdListByTagIds(List<Integer> tagIdList);
 
+    /**
+     * 根据题目ID获取标签列表
+     *
+     * @param id 题目id
+     * @return 标签列表
+     */
+    List<String> listByProblemId(Long id);
 }
