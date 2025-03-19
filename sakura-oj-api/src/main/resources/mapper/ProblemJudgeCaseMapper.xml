@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sakura.oj.mapper.ProblemJudgeCaseMapper">
+
+    <resultMap id="BaseResultMap" type="com.sakura.oj.model.entity.ProblemJudgeCase">
+        <id property="id" column="id"/>
+        <result property="problemId" column="problem_id"/>
+        <result property="input" column="input"/>
+        <result property="output" column="output"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id
+        ,problem_id,input,output
+    </sql>
+</mapper>
