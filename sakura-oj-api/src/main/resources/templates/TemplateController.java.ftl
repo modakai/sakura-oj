@@ -45,9 +45,9 @@ private UserService userService;
 /**
 * 创建${dataName}
 *
-* @param ${dataKey}AddRequest
+* @param ${dataKey}AddRequest {@link  ${upperDataKey}AddRequest}
 * @param request
-* @return
+* @return {@link BaseResponse}<{@link Long}>
 */
 @PostMapping("/add")
 public BaseResponse
@@ -72,9 +72,9 @@ public BaseResponse
     /**
     * 删除${dataName}
     *
-    * @param deleteRequest
+    * @param deleteRequest {@link DeleteRequest}
     * @param request
-    * @return
+    * @return {@link BaseResponse}<{@link Boolean}>
     */
     @PostMapping("/delete")
     public BaseResponse
@@ -100,8 +100,8 @@ public BaseResponse
         /**
         * 更新${dataName}（仅管理员可用）
         *
-        * @param ${dataKey}UpdateRequest
-        * @return
+        * @param ${dataKey}UpdateRequest {@link ${upperDataKey}UpdateRequest}
+        * @return {@link BaseResponse}<{@link Boolean}>
         */
         @PostMapping("/update")
         @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
@@ -128,8 +128,8 @@ public BaseResponse
             /**
             * 根据 id 获取${dataName}（封装类）
             *
-            * @param id
-            * @return
+            * @param id id
+            * @return {@link BaseResponse}<{@link ${upperDataKey}VO}>
             */
             @GetMapping("/get/vo")
             public BaseResponse
@@ -145,8 +145,8 @@ public BaseResponse
                 /**
                 * 分页获取${dataName}列表（仅管理员可用）
                 *
-                * @param ${dataKey}QueryRequest
-                * @return
+                * @param ${dataKey}QueryRequest {@link ${upperDataKey}QueryRequest}
+                * @return {@link BaseResponse}<{@link Page<${upperDataKey}>}>
                 */
                 @PostMapping("/list/page")
                 @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
@@ -165,44 +165,17 @@ public BaseResponse
                 /**
                 * 分页获取${dataName}列表（封装类）
                 *
-                * @param ${dataKey}QueryRequest
+                * @param ${dataKey}QueryRequest {@link ${upperDataKey}QueryRequest}
                 * @param request
-                * @return
-                */
-                @PostMapping("/list/page/vo")
-                public BaseResponse
-                <Page
-                <${upperDataKey}VO>> list${upperDataKey}VOByPage(@RequestBody ${upperDataKey}QueryRequest ${dataKey}
-                    QueryRequest,
-                    HttpServletRequest request) {
-                    long current = ${dataKey}QueryRequest.getCurrent();
-                    long size = ${dataKey}QueryRequest.getPageSize();
-                    // 限制爬虫
-                    ThrowUtils.throwIf(size > 20, ErrorCode.PARAMS_ERROR);
-                    // 查询数据库
-                    Page<${upperDataKey}> ${dataKey}Page = ${dataKey}Service.page(new Page<>(current, size),
-                    ${dataKey}Service.getQueryWrapper(${dataKey}QueryRequest));
-                    // 获取封装类
-                    return ResultUtils.success(${dataKey}Service.get${upperDataKey}VOPage(${dataKey}Page, request));
-                    }
-
-                    /**
-                    * 分页获取当前登录用户创建的${dataName}列表
-                    *
-                    * @param ${dataKey}QueryRequest
-                    * @param request
-                    * @return
+                * @return {@link BaseResponse}<{@link Page
+                <${upperDataKey}VO>}>
                     */
-                    @PostMapping("/my/list/page/vo")
+                    @PostMapping("/list/page/vo")
                     public BaseResponse
                     <Page
-                    <${upperDataKey}VO>> listMy${upperDataKey}VOByPage(@RequestBody ${upperDataKey}
-                        QueryRequest ${dataKey}QueryRequest,
+                    <${upperDataKey}VO>> list${upperDataKey}VOByPage(@RequestBody ${upperDataKey}QueryRequest ${dataKey}
+                        QueryRequest,
                         HttpServletRequest request) {
-                        ThrowUtils.throwIf(${dataKey}QueryRequest == null, ErrorCode.PARAMS_ERROR);
-                        // 补充查询条件，只查询当前登录用户的数据
-                        User loginUser = userService.getLoginUser(request);
-                        ${dataKey}QueryRequest.setUserId(loginUser.getId());
                         long current = ${dataKey}QueryRequest.getCurrent();
                         long size = ${dataKey}QueryRequest.getPageSize();
                         // 限制爬虫
@@ -215,39 +188,69 @@ public BaseResponse
                         }
 
                         /**
-                        * 编辑${dataName}（给用户使用）
+                        * 分页获取当前登录用户创建的${dataName}列表
                         *
-                        * @param ${dataKey}EditRequest
+                        * @param ${dataKey}QueryRequest {@link ${upperDataKey}QueryRequest}
                         * @param request
-                        * @return
-                        */
-                        @PostMapping("/edit")
-                        public BaseResponse
-                        <Boolean> edit${upperDataKey}(@RequestBody ${upperDataKey}EditRequest ${dataKey}EditRequest,
-                            HttpServletRequest request) {
-                            if (${dataKey}EditRequest == null || ${dataKey}EditRequest.getId() <= 0) {
-                            throw new BusinessException(ErrorCode.PARAMS_ERROR);
-                            }
-                            // todo 在此处将实体类和 DTO 进行转换
-                            ${upperDataKey} ${dataKey} = new ${upperDataKey}();
-                            BeanUtils.copyProperties(${dataKey}EditRequest, ${dataKey});
-                            // 数据校验
-                            ${dataKey}Service.valid${upperDataKey}(${dataKey}, false);
-                            User loginUser = userService.getLoginUser(request);
-                            // 判断是否存在
-                            long id = ${dataKey}EditRequest.getId();
-                            ${upperDataKey} old${upperDataKey} = ${dataKey}Service.getById(id);
-                            ThrowUtils.throwIf(old${upperDataKey} == null, ErrorCode.NOT_FOUND_ERROR);
-                            // 仅本人或管理员可编辑
-                            if (!old${upperDataKey}.getUserId().equals(loginUser.getId()) &&
-                            !userService.isAdmin(loginUser)) {
-                            throw new BusinessException(ErrorCode.NO_AUTH_ERROR);
-                            }
-                            // 操作数据库
-                            boolean result = ${dataKey}Service.updateById(${dataKey});
-                            ThrowUtils.throwIf(!result, ErrorCode.OPERATION_ERROR);
-                            return ResultUtils.success(true);
-                            }
+                        * @return {@link BaseResponse}<{@link Page
+                        <${upperDataKey}VO>}>
+                            */
+                            @PostMapping("/my/list/page/vo")
+                            public BaseResponse
+                            <Page
+                            <${upperDataKey}VO>> listMy${upperDataKey}VOByPage(@RequestBody ${upperDataKey}
+                                QueryRequest ${dataKey}QueryRequest,
+                                HttpServletRequest request) {
+                                ThrowUtils.throwIf(${dataKey}QueryRequest == null, ErrorCode.PARAMS_ERROR);
+                                // 补充查询条件，只查询当前登录用户的数据
+                                User loginUser = userService.getLoginUser(request);
+                                ${dataKey}QueryRequest.setUserId(loginUser.getId());
+                                long current = ${dataKey}QueryRequest.getCurrent();
+                                long size = ${dataKey}QueryRequest.getPageSize();
+                                // 限制爬虫
+                                ThrowUtils.throwIf(size > 20, ErrorCode.PARAMS_ERROR);
+                                // 查询数据库
+                                Page<${upperDataKey}> ${dataKey}Page = ${dataKey}Service.page(new Page<>(current, size),
+                                ${dataKey}Service.getQueryWrapper(${dataKey}QueryRequest));
+                                // 获取封装类
+                                return ResultUtils.success(${dataKey}Service.get${upperDataKey}VOPage(${dataKey}Page,
+                                request));
+                                }
 
-                            // endregion
-                            }
+                                /**
+                                * 编辑${dataName}（给用户使用）
+                                *
+                                * @param ${dataKey}EditRequest {@link ${upperDataKey}EditRequest}
+                                * @param request
+                                * @return {@link BaseResponse}<{@link Boolean}>
+                                */
+                                @PostMapping("/edit")
+                                public BaseResponse
+                                <Boolean> edit${upperDataKey}(@RequestBody ${upperDataKey}EditRequest ${dataKey}
+                                    EditRequest, HttpServletRequest request) {
+                                    if (${dataKey}EditRequest == null || ${dataKey}EditRequest.getId() <= 0) {
+                                    throw new BusinessException(ErrorCode.PARAMS_ERROR);
+                                    }
+                                    // todo 在此处将实体类和 DTO 进行转换
+                                    ${upperDataKey} ${dataKey} = new ${upperDataKey}();
+                                    BeanUtils.copyProperties(${dataKey}EditRequest, ${dataKey});
+                                    // 数据校验
+                                    ${dataKey}Service.valid${upperDataKey}(${dataKey}, false);
+                                    User loginUser = userService.getLoginUser(request);
+                                    // 判断是否存在
+                                    long id = ${dataKey}EditRequest.getId();
+                                    ${upperDataKey} old${upperDataKey} = ${dataKey}Service.getById(id);
+                                    ThrowUtils.throwIf(old${upperDataKey} == null, ErrorCode.NOT_FOUND_ERROR);
+                                    // 仅本人或管理员可编辑
+                                    if (!old${upperDataKey}.getUserId().equals(loginUser.getId()) &&
+                                    !userService.isAdmin(loginUser)) {
+                                    throw new BusinessException(ErrorCode.NO_AUTH_ERROR);
+                                    }
+                                    // 操作数据库
+                                    boolean result = ${dataKey}Service.updateById(${dataKey});
+                                    ThrowUtils.throwIf(!result, ErrorCode.OPERATION_ERROR);
+                                    return ResultUtils.success(true);
+                                    }
+
+                                    // endregion
+                                    }
