@@ -23,4 +23,39 @@
         ,title,content,submit_num,accepted_num,difficulty,
         judge_config,user_id,create_time,update_time,is_delete
     </sql>
+
+    <!-- 综合条件分页查询题目 -->
+    <select id="selectPageWithAll" resultMap="BaseResultMap">
+        SELECT DISTINCT p.id, p.title, p.content, p.submit_num, p.accepted_num, p.difficulty, p.judge_config, p.user_id,
+        p.create_time, p.update_time, p.is_delete
+        FROM problem p
+        <if test="query.tags != null and query.tags.size() > 0">
+            INNER JOIN problem_tag pt ON p.id = pt.problem_id
+        </if>
+        <where>
+            <if test="query.id != null">
+                AND p.id = #{query.id}
+            </if>
+            <if test="query.title != null and query.title != ''">
+                AND p.title LIKE CONCAT('%', #{query.title}, '%')
+            </if>
+            <if test="query.content != null and query.content != ''">
+                AND p.content LIKE CONCAT('%', #{query.content}, '%')
+            </if>
+            <if test="query.searchText != null and query.searchText != ''">
+                AND (p.title LIKE CONCAT('%', #{query.searchText}, '%') OR p.content LIKE CONCAT('%',
+                #{query.searchText}, '%'))
+            </if>
+            <if test="query.difficulty != null and query.difficulty != ''">
+                AND p.difficulty = #{query.difficulty}
+            </if>
+            <if test="query.tags != null and query.tags.size() > 0">
+                AND pt.tag_id IN
+                <foreach collection="query.tags" item="tagId" open="(" separator="," close=")">
+                    #{tagId}
+                </foreach>
+            </if>
+            p.is_delete = 0
+        </where>
+    </select>
 </mapper>

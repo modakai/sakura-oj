@@ -1,7 +1,10 @@
 package com.sakura.oj.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.sakura.oj.model.dto.problem.ProblemQueryRequest;
 import com.sakura.oj.model.entity.Problem;
+import org.apache.ibatis.annotations.Param;
 
 /**
  * @author Sakura
@@ -11,6 +14,15 @@ import com.sakura.oj.model.entity.Problem;
  */
 public interface ProblemMapper extends BaseMapper<Problem> {
 
+
+    /**
+     * 综合条件分页查询题目
+     *
+     * @param page                分页参数
+     * @param problemQueryRequest 查询条件
+     * @return 分页题目列表
+     */
+    Page<Problem> selectPageWithAll(Page<Problem> page, @Param("query") ProblemQueryRequest problemQueryRequest);
 }
 
 

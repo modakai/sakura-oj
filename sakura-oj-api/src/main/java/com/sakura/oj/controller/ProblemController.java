@@ -22,9 +22,11 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import cn.hutool.core.collection.CollUtil;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
+import java.util.List;
 
 /**
  * 题目接口
@@ -171,10 +173,13 @@ public class ProblemController {
         long size = problemQueryRequest.getPageSize();
         // 限制爬虫
         ThrowUtils.throwIf(size > 20, ErrorCode.PARAMS_ERROR);
-        // 查询数据库
-        // todo 如何去根据筛选出来的标签id 去分页查询题目列表
-        Page<Problem> problemPage = problemService.page(new Page<>(current, size),
-                problemService.getQueryWrapper(problemQueryRequest));
+        
+        // 创建分页对象
+        Page<Problem> page = new Page<>(current, size);
+        
+        // 使用综合查询，直接在SQL中处理所有条件（包括标签条件）
+        Page<Problem> problemPage = problemService.searchProblemPage(page, problemQueryRequest);
+        
         // 获取封装类
         return ResultUtils.success(problemService.getProblemVOPage(problemPage, request));
     }

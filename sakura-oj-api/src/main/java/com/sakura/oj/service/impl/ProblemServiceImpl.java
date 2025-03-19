@@ -5,15 +5,14 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sakura.oj.common.ErrorCode;
-import com.sakura.oj.constant.CommonConstant;
 import com.sakura.oj.exception.ThrowUtils;
 import com.sakura.oj.mapper.ProblemMapper;
 import com.sakura.oj.model.dto.problem.ProblemQueryRequest;
 import com.sakura.oj.model.entity.Problem;
 import com.sakura.oj.model.vo.ProblemVO;
 import com.sakura.oj.service.ProblemService;
+import com.sakura.oj.service.ProblemTagService;
 import com.sakura.oj.service.UserService;
-import com.sakura.oj.utils.SqlUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -33,6 +32,9 @@ public class ProblemServiceImpl extends ServiceImpl<ProblemMapper, Problem> impl
 
     @Resource
     private UserService userService;
+
+    @Resource
+    private ProblemTagService problemTagService;
 
     /**
      * 校验数据
@@ -73,8 +75,6 @@ public class ProblemServiceImpl extends ServiceImpl<ProblemMapper, Problem> impl
         String title = problemQueryRequest.getTitle();
         String content = problemQueryRequest.getContent();
         String searchText = problemQueryRequest.getSearchText();
-        String sortField = problemQueryRequest.getSortField();
-        String sortOrder = problemQueryRequest.getSortOrder();
 
         // 从多字段中搜索
         if (StringUtils.isNotBlank(searchText)) {
@@ -88,10 +88,6 @@ public class ProblemServiceImpl extends ServiceImpl<ProblemMapper, Problem> impl
         // 精确查询
         queryWrapper.eq(ObjectUtils.isNotEmpty(id), "id", id);
 
-        // 排序规则
-        queryWrapper.orderBy(SqlUtils.validSortField(sortField),
-                sortOrder.equals(CommonConstant.SORT_ORDER_ASC),
-                sortField);
         return queryWrapper;
     }
 
@@ -131,4 +127,21 @@ public class ProblemServiceImpl extends ServiceImpl<ProblemMapper, Problem> impl
         return problemVOPage;
     }
 
+
+    /**
+     * 综合条件分页查询题目
+     *
+     * @param page                分页参数
+     * @param problemQueryRequest 查询条件
+     * @return 分页题目列表
+     */
+    @Override
+    public Page<Problem> searchProblemPage(Page<Problem> page, ProblemQueryRequest problemQueryRequest) {
+        if (problemQueryRequest == null) {
+            return this.page(page);
+        }
+
+        // 调用Mapper的方法，直接在数据库层面进行所有条件的查询和分页
+        return baseMapper.selectPageWithAll(page, problemQueryRequest);
+    }
 }

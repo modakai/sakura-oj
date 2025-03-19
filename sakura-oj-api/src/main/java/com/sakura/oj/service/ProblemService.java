@@ -47,4 +47,14 @@ public interface ProblemService extends IService<Problem> {
      * @return
      */
     Page<ProblemVO> getProblemVOPage(Page<Problem> problemPage, HttpServletRequest request);
+
+
+    /**
+     * 综合条件分页查询题目
+     *
+     * @param page                分页参数
+     * @param problemQueryRequest 查询条件
+     * @return 分页题目列表
+     */
+    Page<Problem> searchProblemPage(Page<Problem> page, ProblemQueryRequest problemQueryRequest);
 }
