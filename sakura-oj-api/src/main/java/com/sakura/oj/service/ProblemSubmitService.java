@@ -1,6 +1,7 @@
 package com.sakura.oj.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.sakura.oj.model.dto.problem.ProblemSubmitRequest;
 import com.sakura.oj.model.entity.ProblemSubmit;
 
 /**
@@ -10,4 +11,11 @@ import com.sakura.oj.model.entity.ProblemSubmit;
  */
 public interface ProblemSubmitService extends IService<ProblemSubmit> {
 
+    /**
+     * 提交题目
+     *
+     * @param form 提交表单
+     * @return 记录的id
+     */
+    Long doProblemSubmit(Long userId, ProblemSubmitRequest form);
 }
