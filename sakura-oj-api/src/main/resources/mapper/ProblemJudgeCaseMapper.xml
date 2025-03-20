@@ -15,4 +15,12 @@
         id
         ,problem_id,input,output
     </sql>
+    <!--  批量添加  -->
+    <insert id="saveBatch">
+        INSERT INTO (problem_id,input,output)
+        values
+        <foreach collection="list" item="item" separator=",">
+            (#{problemId},#{item.input},#{item.output})
+        </foreach>
+    </insert>
 </mapper>

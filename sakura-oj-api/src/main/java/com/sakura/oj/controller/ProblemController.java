@@ -8,6 +8,7 @@ import com.sakura.oj.common.ResultUtils;
 import com.sakura.oj.constant.UserConstant;
 import com.sakura.oj.exception.BusinessException;
 import com.sakura.oj.exception.ThrowUtils;
+import com.sakura.oj.model.dto.judge.JudgeCaseAddRequest;
 import com.sakura.oj.model.dto.problem.ProblemAddRequest;
 import com.sakura.oj.model.dto.problem.ProblemQueryRequest;
 import com.sakura.oj.model.dto.problem.ProblemUpdateRequest;
@@ -15,6 +16,7 @@ import com.sakura.oj.model.entity.Problem;
 import com.sakura.oj.model.entity.User;
 import com.sakura.oj.model.enums.DifficultyEnum;
 import com.sakura.oj.model.vo.ProblemVO;
+import com.sakura.oj.service.ProblemJudgeCaseService;
 import com.sakura.oj.service.ProblemService;
 import com.sakura.oj.service.UserService;
 import lombok.extern.slf4j.Slf4j;
@@ -22,7 +24,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import cn.hutool.core.collection.CollUtil;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
@@ -40,6 +41,8 @@ public class ProblemController {
 
     @Resource
     private ProblemService problemService;
+    @Resource
+    private ProblemJudgeCaseService judgeCaseService;
 
     @Resource
     private UserService userService;
@@ -54,21 +57,26 @@ public class ProblemController {
      * @return {@link BaseResponse}<{@link Long}>
      */
     @PostMapping("/add")
+    @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
     public BaseResponse<Long> addProblem(@RequestBody @Validated ProblemAddRequest problemAddRequest, HttpServletRequest request) {
         ThrowUtils.throwIf(problemAddRequest == null, ErrorCode.PARAMS_ERROR);
 
         Problem problem = new Problem();
         BeanUtils.copyProperties(problemAddRequest, problem);
-
         User loginUser = userService.getLoginUser(request);
         problem.setUserId(loginUser.getId());
         if (StringUtils.isAnyBlank(problem.getDifficulty())) {
             // 默认为简单
             problem.setDifficulty(DifficultyEnum.EASY.getValue());
         }
+
         // 写入数据库
         boolean result = problemService.save(problem);
         ThrowUtils.throwIf(!result, ErrorCode.OPERATION_ERROR);
+
+        List<JudgeCaseAddRequest> judgeCaseList = problemAddRequest.getJudgeCaseList();
+        judgeCaseService.saveBatch(judgeCaseList, problem.getId());
+
         // 返回新写入的数据 id
         long newProblemId = problem.getId();
         return ResultUtils.success(newProblemId);
@@ -173,13 +181,13 @@ public class ProblemController {
         long size = problemQueryRequest.getPageSize();
         // 限制爬虫
         ThrowUtils.throwIf(size > 20, ErrorCode.PARAMS_ERROR);
-        
+
         // 创建分页对象
         Page<Problem> page = new Page<>(current, size);
-        
+
         // 使用综合查询，直接在SQL中处理所有条件（包括标签条件）
         Page<Problem> problemPage = problemService.searchProblemPage(page, problemQueryRequest);
-        
+
         // 获取封装类
         return ResultUtils.success(problemService.getProblemVOPage(problemPage, request));
     }

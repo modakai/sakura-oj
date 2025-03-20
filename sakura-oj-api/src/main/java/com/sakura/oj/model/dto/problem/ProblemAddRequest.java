@@ -1,5 +1,6 @@
 package com.sakura.oj.model.dto.problem;
 
+import com.sakura.oj.model.dto.judge.JudgeCaseAddRequest;
 import lombok.Data;
 
 import javax.validation.constraints.NotBlank;
@@ -29,6 +30,11 @@ public class ProblemAddRequest implements Serializable {
      */
     @NotBlank(message = "题目内容不能为空")
     private String content;
+
+    /**
+     * 判题用例列表
+     */
+    private List<JudgeCaseAddRequest> judgeCaseList;
 
     /**
      * 难度；EASY简单，MEDIUM中等，HARD困难

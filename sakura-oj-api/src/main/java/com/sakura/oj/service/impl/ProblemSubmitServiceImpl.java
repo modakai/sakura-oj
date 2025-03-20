@@ -7,6 +7,8 @@ import com.sakura.oj.mapper.ProblemSubmitMapper;
 import com.sakura.oj.model.dto.problem.ProblemSubmitRequest;
 import com.sakura.oj.model.entity.Problem;
 import com.sakura.oj.model.entity.ProblemSubmit;
+import com.sakura.oj.model.enums.ProblemSubmitLanguageEnum;
+import com.sakura.oj.model.enums.ProblemSubmitStatusEnum;
 import com.sakura.oj.service.ProblemService;
 import com.sakura.oj.service.ProblemSubmitService;
 import org.apache.commons.lang3.ObjectUtils;
@@ -31,20 +33,29 @@ public class ProblemSubmitServiceImpl extends ServiceImpl<ProblemSubmitMapper, P
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long doProblemSubmit(Long userId, ProblemSubmitRequest form) {
+
+        // 判断传入的语言是否合法
+        String language = form.getLanguage();
+        ProblemSubmitLanguageEnum languageEnum = ProblemSubmitLanguageEnum.getEnumByValue(language);
+        if (languageEnum == null) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "不支持的编程语言");
+        }
+
         // 1. 查询题目是否存在
         Long problemId = form.getProblemId();
         Problem problem = problemService.getById(problemId);
         if (ObjectUtils.isEmpty(problem)) {
             throw new BusinessException(ErrorCode.NOT_FOUND_ERROR, "题目不存在");
         }
+
         ProblemSubmit problemSubmit = new ProblemSubmit();
         problemSubmit.setProblemId(problemId);
         problemSubmit.setUserId(userId);
-        problemSubmit.setLanguage(form.getLanguage());
+        problemSubmit.setLanguage(language);
         problemSubmit.setCode(form.getCode());
 
         problemSubmit.setJudgeInfo("{}");
-        problemSubmit.setStatus(0);
+        problemSubmit.setStatus(ProblemSubmitStatusEnum.WAITING.getValue());
 
         boolean save = this.save(problemSubmit);
         if (!save) {
