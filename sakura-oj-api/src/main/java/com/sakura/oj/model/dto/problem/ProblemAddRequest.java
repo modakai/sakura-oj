@@ -1,6 +1,7 @@
 package com.sakura.oj.model.dto.problem;
 
 import com.sakura.oj.model.dto.judge.JudgeCaseAddRequest;
+import com.sakura.oj.model.entity.JudgeConfig;
 import lombok.Data;
 
 import javax.validation.constraints.NotBlank;
@@ -45,7 +46,7 @@ public class ProblemAddRequest implements Serializable {
      * 判题配置（json 对象）
      */
     @NotBlank(message = "判题配置不能为空")
-    private String judgeConfig;
+    private JudgeConfig judgeConfig;
 
     /**
      * 标签列表 (传递标签的id)

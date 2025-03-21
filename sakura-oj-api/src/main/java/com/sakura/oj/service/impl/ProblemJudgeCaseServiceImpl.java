@@ -33,6 +33,11 @@ public class ProblemJudgeCaseServiceImpl extends ServiceImpl<ProblemJudgeCaseMap
             throw new BusinessException(ErrorCode.PARAMS_ERROR, "题目id不能为空");
         }
 
-        judgeCaseMapper.saveBatch(judgeCaseList, problemId);
+        try {
+            judgeCaseMapper.saveBatch(judgeCaseList, problemId);
+        } catch (Exception e) {
+            log.error("judge case saveBatch error", e);
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, "保存用例失败");
+        }
     }
 }

@@ -1,5 +1,6 @@
 package com.sakura.oj.controller;
 
+import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.sakura.oj.annotation.AuthCheck;
 import com.sakura.oj.common.BaseResponse;
@@ -63,6 +64,9 @@ public class ProblemController {
 
         Problem problem = new Problem();
         BeanUtils.copyProperties(problemAddRequest, problem);
+        // 配置信息
+        problem.setJudgeConfig(JSONUtil.toJsonStr(problemAddRequest.getJudgeConfig()));
+
         User loginUser = userService.getLoginUser(request);
         problem.setUserId(loginUser.getId());
         if (StringUtils.isAnyBlank(problem.getDifficulty())) {
