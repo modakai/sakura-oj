@@ -10,6 +10,7 @@ import com.sakura.oj.model.entity.User;
 import com.sakura.oj.model.vo.LoginUserVO;
 import com.sakura.oj.service.AuthStrategy;
 import com.sakura.oj.service.UserService;
+import com.sakura.oj.utils.TokenUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
@@ -34,15 +35,18 @@ public class AuthController {
      * 用户登录
      *
      * @param authRequest 认证请求数据
-     * @return {@link LoginUserVO}
+     * @return {@link String} 返回登录成功后的token
      */
     @PostMapping("/login")
-    public BaseResponse<LoginUserVO> userLogin(@RequestBody AuthRequest authRequest) {
+    public BaseResponse<String> userLogin(@RequestBody AuthRequest authRequest) {
         if (authRequest == null) {
             throw new BusinessException(ErrorCode.PARAMS_ERROR);
         }
+        // 进行登录
         LoginUserVO loginUserVO = AuthStrategy.login(authRequest);
-        return ResultUtils.success(loginUserVO);
+        // 生成token
+        String accessToken = TokenUtil.createToken(loginUserVO);
+        return ResultUtils.success(accessToken);
     }
 
     /**

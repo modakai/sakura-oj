@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import javax.validation.ConstraintViolationException;
+import java.security.SignatureException;
 import java.util.stream.Collectors;
 
 /**
@@ -24,6 +25,12 @@ public class GlobalExceptionHandler {
     public BaseResponse<?> businessExceptionHandler(BusinessException e) {
         log.error("BusinessException", e);
         return ResultUtils.error(e.getCode(), e.getMessage());
+    }
+
+    @ExceptionHandler(SignatureException.class)
+    public BaseResponse<?> signatureExceptionHandler(SignatureException e) {
+        log.error("SignatureException", e);
+        return ResultUtils.error(ErrorCode.SIGN_ERROR);
     }
 
 
