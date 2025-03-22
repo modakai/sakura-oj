@@ -14,8 +14,10 @@ import com.sakura.oj.model.dto.user.UserQueryRequest;
 import com.sakura.oj.model.dto.user.UserUpdateMyRequest;
 import com.sakura.oj.model.dto.user.UserUpdateRequest;
 import com.sakura.oj.model.entity.User;
+import com.sakura.oj.model.vo.LoginUserVO;
 import com.sakura.oj.model.vo.UserVO;
 import com.sakura.oj.service.UserService;
+import com.sakura.oj.utils.UserHolder;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.util.DigestUtils;
@@ -183,16 +185,14 @@ public class UserController {
      * 更新个人信息
      *
      * @param userUpdateMyRequest
-     * @param request
      * @return
      */
     @PostMapping("/update/my")
-    public BaseResponse<Boolean> updateMyUser(@RequestBody UserUpdateMyRequest userUpdateMyRequest,
-                                              HttpServletRequest request) {
+    public BaseResponse<Boolean> updateMyUser(@RequestBody UserUpdateMyRequest userUpdateMyRequest) {
         if (userUpdateMyRequest == null) {
             throw new BusinessException(ErrorCode.PARAMS_ERROR);
         }
-        User loginUser = userService.getLoginUser(request);
+        LoginUserVO loginUser = UserHolder.getUser();
         User user = new User();
         BeanUtils.copyProperties(userUpdateMyRequest, user);
         user.setId(loginUser.getId());

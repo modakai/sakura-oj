@@ -3,9 +3,9 @@ package com.sakura.oj.aop;
 import com.sakura.oj.annotation.AuthCheck;
 import com.sakura.oj.common.ErrorCode;
 import com.sakura.oj.exception.BusinessException;
-import com.sakura.oj.model.entity.User;
 import com.sakura.oj.model.enums.UserRoleEnum;
-import com.sakura.oj.service.UserService;
+import com.sakura.oj.model.vo.LoginUserVO;
+import com.sakura.oj.utils.UserHolder;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -14,7 +14,6 @@ import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
-import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
 
 /**
@@ -23,9 +22,6 @@ import javax.servlet.http.HttpServletRequest;
 @Aspect
 @Component
 public class AuthInterceptor {
-
-    @Resource
-    private UserService userService;
 
     /**
      * 执行拦截
@@ -40,7 +36,7 @@ public class AuthInterceptor {
         RequestAttributes requestAttributes = RequestContextHolder.currentRequestAttributes();
         HttpServletRequest request = ((ServletRequestAttributes) requestAttributes).getRequest();
         // 当前登录用户
-        User loginUser = userService.getLoginUser(request);
+        LoginUserVO loginUser = UserHolder.getUser();
         UserRoleEnum mustRoleEnum = UserRoleEnum.getEnumByValue(mustRole);
         // 不需要权限，放行
         if (mustRoleEnum == null) {

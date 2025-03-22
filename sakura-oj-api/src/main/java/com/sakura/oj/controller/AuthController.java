@@ -6,10 +6,10 @@ import com.sakura.oj.common.ResultUtils;
 import com.sakura.oj.exception.BusinessException;
 import com.sakura.oj.model.dto.auth.AuthRequest;
 import com.sakura.oj.model.dto.user.UserRegisterRequest;
-import com.sakura.oj.model.entity.User;
 import com.sakura.oj.model.vo.LoginUserVO;
 import com.sakura.oj.service.AuthStrategy;
 import com.sakura.oj.service.UserService;
+import com.sakura.oj.utils.UserHolder;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
@@ -75,7 +75,7 @@ public class AuthController {
         if (request == null) {
             throw new BusinessException(ErrorCode.PARAMS_ERROR);
         }
-        // todo 删除对应的token即可
+
         boolean result = userService.userLogout(request);
         return ResultUtils.success(result);
     }
@@ -87,8 +87,7 @@ public class AuthController {
      */
     @GetMapping("/userinfo")
     public BaseResponse<LoginUserVO> getLoginUser(HttpServletRequest request) {
-        User user = userService.getLoginUser(request);
-        return ResultUtils.success(userService.getLoginUserVO(user));
+        return ResultUtils.success(UserHolder.getUser());
     }
 
 }

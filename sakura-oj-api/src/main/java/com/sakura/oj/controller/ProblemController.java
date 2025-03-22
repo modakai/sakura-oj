@@ -14,12 +14,13 @@ import com.sakura.oj.model.dto.problem.ProblemAddRequest;
 import com.sakura.oj.model.dto.problem.ProblemQueryRequest;
 import com.sakura.oj.model.dto.problem.ProblemUpdateRequest;
 import com.sakura.oj.model.entity.Problem;
-import com.sakura.oj.model.entity.User;
 import com.sakura.oj.model.enums.DifficultyEnum;
+import com.sakura.oj.model.vo.LoginUserVO;
 import com.sakura.oj.model.vo.ProblemVO;
 import com.sakura.oj.service.ProblemJudgeCaseService;
 import com.sakura.oj.service.ProblemService;
 import com.sakura.oj.service.UserService;
+import com.sakura.oj.utils.UserHolder;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
@@ -54,12 +55,11 @@ public class ProblemController {
      * 创建题目
      *
      * @param problemAddRequest {@link ProblemAddRequest}
-     * @param request           请求
      * @return {@link BaseResponse}<{@link Long}>
      */
     @PostMapping("/add")
     @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
-    public BaseResponse<Long> addProblem(@RequestBody @Validated ProblemAddRequest problemAddRequest, HttpServletRequest request) {
+    public BaseResponse<Long> addProblem(@RequestBody @Validated ProblemAddRequest problemAddRequest) {
         ThrowUtils.throwIf(problemAddRequest == null, ErrorCode.PARAMS_ERROR);
 
         Problem problem = new Problem();
@@ -67,7 +67,7 @@ public class ProblemController {
         // 配置信息
         problem.setJudgeConfig(JSONUtil.toJsonStr(problemAddRequest.getJudgeConfig()));
 
-        User loginUser = userService.getLoginUser(request);
+        LoginUserVO loginUser = UserHolder.getUser();
         problem.setUserId(loginUser.getId());
         if (StringUtils.isAnyBlank(problem.getDifficulty())) {
             // 默认为简单
@@ -103,7 +103,7 @@ public class ProblemController {
         Problem oldProblem = problemService.getById(id);
         ThrowUtils.throwIf(oldProblem == null, ErrorCode.NOT_FOUND_ERROR);
         // 仅管理员可删除
-        if (!userService.isAdmin(request)) {
+        if (UserHolder.isNotAdmin()) {
             throw new BusinessException(ErrorCode.NO_AUTH_ERROR);
         }
         // 操作数据库

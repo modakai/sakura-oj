@@ -11,9 +11,11 @@ import com.sakura.oj.mapper.UserMapper;
 import com.sakura.oj.model.dto.user.UserQueryRequest;
 import com.sakura.oj.model.entity.User;
 import com.sakura.oj.model.enums.UserRoleEnum;
+import com.sakura.oj.model.properties.AuthProperties;
 import com.sakura.oj.model.vo.LoginUserVO;
 import com.sakura.oj.model.vo.UserVO;
 import com.sakura.oj.service.UserService;
+import com.sakura.oj.utils.RedisUtil;
 import com.sakura.oj.utils.SqlUtils;
 import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.bean.WxOAuth2UserInfo;
@@ -22,6 +24,7 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.util.DigestUtils;
 
+import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,6 +41,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
      * 盐值，混淆密码
      */
     public static final String SALT = "sakura";
+    @Resource
+    private AuthProperties authProperties;
 
     @Override
     public long userRegister(String userAccount, String userPassword, String checkPassword) {
@@ -101,8 +106,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             log.info("user login failed, userAccount cannot match userPassword");
             throw new BusinessException(ErrorCode.PARAMS_ERROR, "用户不存在或密码错误");
         }
-
-        return this.getLoginUserVO(user);
+        return getLoginUserVO(user);
     }
 
     @Override
@@ -137,28 +141,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         }
     }
 
-    /**
-     * 获取当前登录用户
-     *
-     * @param request
-     * @return
-     */
-    @Override
-    public User getLoginUser(HttpServletRequest request) {
-        // 先判断是否已登录
-        Object userObj = request.getSession().getAttribute(UserConstant.USER_LOGIN_STATE);
-        User currentUser = (User) userObj;
-        if (currentUser == null || currentUser.getId() == null) {
-            throw new BusinessException(ErrorCode.NOT_LOGIN_ERROR);
-        }
-        // 从数据库查询（追求性能的话可以注释，直接走缓存）
-        long userId = currentUser.getId();
-        currentUser = this.getById(userId);
-        if (currentUser == null) {
-            throw new BusinessException(ErrorCode.NOT_LOGIN_ERROR);
-        }
-        return currentUser;
-    }
 
     /**
      * 获取当前登录用户（允许未登录）
@@ -179,24 +161,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         return this.getById(userId);
     }
 
-    /**
-     * 是否为管理员
-     *
-     * @param request
-     * @return
-     */
-    @Override
-    public boolean isAdmin(HttpServletRequest request) {
-        // 仅管理员可查询
-        Object userObj = request.getSession().getAttribute(UserConstant.USER_LOGIN_STATE);
-        User user = (User) userObj;
-        return isAdmin(user);
-    }
-
-    @Override
-    public boolean isAdmin(User user) {
-        return user != null && UserRoleEnum.ADMIN.getValue().equals(user.getUserRole());
-    }
 
     /**
      * 用户注销
@@ -209,7 +173,17 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             throw new BusinessException(ErrorCode.OPERATION_ERROR, "未登录");
         }
         // 移除登录态
-        request.getSession().removeAttribute(UserConstant.USER_LOGIN_STATE);
+        String token = request.getHeader(authProperties.getName());
+        if (StringUtils.isAnyBlank(token)) {
+            // 如果没有token 直接返回true
+            return true;
+        }
+        LoginUserVO loginUserVO = RedisUtil.getCacheObject(CommonConstant.AUTH_TOKEN_KEY + token);
+        if (loginUserVO == null) {
+            throw new BusinessException(ErrorCode.NOT_LOGIN_ERROR, "登录状态已过期");
+        }
+        RedisUtil.deleteObject(CommonConstant.AUTH_TOKEN_KEY + token);
+        RedisUtil.deleteObject(CommonConstant.AUTH_USER_KEY + loginUserVO.getId());
         return true;
     }
 

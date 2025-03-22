@@ -14,6 +14,7 @@ import com.sakura.oj.model.dto.tag.TagUpdateRequest;
 import com.sakura.oj.model.entity.Tag;
 import com.sakura.oj.service.TagService;
 import com.sakura.oj.service.UserService;
+import com.sakura.oj.utils.UserHolder;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.validation.annotation.Validated;
@@ -78,7 +79,7 @@ public class TagController {
         Tag oldTag = tagService.getById(id);
         ThrowUtils.throwIf(oldTag == null, ErrorCode.NOT_FOUND_ERROR);
         // 仅本人或管理员可删除
-        if (!userService.isAdmin(request)) {
+        if (UserHolder.isNotAdmin()) {
             throw new BusinessException(ErrorCode.NO_AUTH_ERROR);
         }
         // 操作数据库

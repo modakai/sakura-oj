@@ -14,11 +14,8 @@ import me.chanjar.weixin.common.bean.oauth2.WxOAuth2AccessToken;
 import me.chanjar.weixin.mp.api.WxMpService;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 
 import javax.annotation.Resource;
-import javax.servlet.http.HttpServletRequest;
 
 /**
  * 微信开放平台认证策略
@@ -53,13 +50,8 @@ public class WxOpenAuthStrategy implements AuthStrategy {
             if (StringUtils.isAnyBlank(unionId, mpOpenId)) {
                 throw new BusinessException(ErrorCode.SYSTEM_ERROR, "登录失败，系统错误");
             }
-            // 2. 获取请求上下文 todo 如果后期使用redis缓存登录信息，可以将这里删除
-            ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
-            if (attributes == null) {
-                throw new BusinessException(ErrorCode.PARAMS_ERROR, "请求上下文未找到");
-            }
-            HttpServletRequest request = attributes.getRequest();
-            return userService.userLoginByMpOpen(userInfo, request);
+
+            return null;
         } catch (Exception e) {
             log.error("userLoginByWxOpen error", e);
             throw new BusinessException(ErrorCode.SYSTEM_ERROR, "登录失败，系统错误");
