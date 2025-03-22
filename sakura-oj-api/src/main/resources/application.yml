@@ -89,4 +89,17 @@ auth:
   time: 7
   #  时间单位
   unit: DAYS
+  # 不需要拦截的路径
+  excludePath:
+    - /**/auth/login
+    - /**/auth/register
+    - /**/auth/logout
+    - /**/list/page/vo
+    - /doc.html
+    - /swagger-resources
+    - /v3/api-docs
+    - /webjars/**
+  # 需要拦截的路径
+  includePath:
+    - /**
 

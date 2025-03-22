@@ -81,6 +81,7 @@ public class AuthController {
         if (request == null) {
             throw new BusinessException(ErrorCode.PARAMS_ERROR);
         }
+        // todo 删除对应的token即可
         boolean result = userService.userLogout(request);
         return ResultUtils.success(result);
     }

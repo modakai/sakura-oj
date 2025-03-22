@@ -4,6 +4,7 @@ import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -22,10 +23,20 @@ public class AuthProperties {
     /**
      * token有效期
      */
-    private Long time;
+    private Integer time;
 
     /**
      * token有效期单位
      */
     private TimeUnit unit;
+
+    /**
+     * 不需要拦截的路径
+     */
+    private List<String> excludePath;
+
+    /**
+     * 需要拦截的路径
+     */
+    private List<String> includePath;
 }

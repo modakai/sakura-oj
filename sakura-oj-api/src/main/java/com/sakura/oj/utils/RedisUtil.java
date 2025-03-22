@@ -43,7 +43,7 @@ public class RedisUtil {
      * @param timeout  时间
      * @param timeUnit 时间颗粒度
      */
-    public static <T> void setCacheObject(final String key, final T value, final Long timeout, final TimeUnit timeUnit) {
+    public static <T> void setCacheObject(final String key, final T value, final int timeout, final TimeUnit timeUnit) {
         redisTemplate.opsForValue().set(key, value, timeout, timeUnit);
     }
 
@@ -54,7 +54,7 @@ public class RedisUtil {
      * @param timeout 超时时间
      * @return true=设置成功；false=设置失败
      */
-    public static boolean expire(final String key, final long timeout) {
+    public static boolean expire(final String key, final int timeout) {
         return expire(key, timeout, TimeUnit.SECONDS);
     }
 
@@ -66,7 +66,7 @@ public class RedisUtil {
      * @param unit    时间单位
      * @return true=设置成功；false=设置失败
      */
-    public static boolean expire(final String key, final long timeout, final TimeUnit unit) {
+    public static boolean expire(final String key, final int timeout, final TimeUnit unit) {
         return Boolean.TRUE.equals(redisTemplate.expire(key, timeout, unit));
     }
 
