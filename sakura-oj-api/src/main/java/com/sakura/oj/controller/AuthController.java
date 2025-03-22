@@ -9,7 +9,6 @@ import com.sakura.oj.model.dto.user.UserRegisterRequest;
 import com.sakura.oj.model.entity.User;
 import com.sakura.oj.model.vo.LoginUserVO;
 import com.sakura.oj.service.AuthStrategy;
-import com.sakura.oj.service.TokenService;
 import com.sakura.oj.service.UserService;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.web.bind.annotation.*;
@@ -30,8 +29,6 @@ public class AuthController {
     // region 登录相关
     @Resource
     private UserService userService;
-    @Resource
-    private TokenService tokenService;
 
     /**
      * 用户登录
@@ -44,10 +41,7 @@ public class AuthController {
         if (authRequest == null) {
             throw new BusinessException(ErrorCode.PARAMS_ERROR);
         }
-        // 进行登录
-        LoginUserVO loginUserVO = AuthStrategy.login(authRequest);
-        // 创建token
-        String accessToken = tokenService.createToken(loginUserVO);
+        String accessToken = AuthStrategy.login(authRequest);
         return ResultUtils.success(accessToken);
     }
 

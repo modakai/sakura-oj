@@ -22,15 +22,17 @@ public interface AuthStrategy {
      * 根据SpringContextUtils获取对应的认证方式，并调用对应的认证方法。
      *
      * @param authRequest 认证请求
-     * @return 登录用户信息 {@link LoginUserVO}
+     * @return token {@link String}
      */
-    static LoginUserVO login(AuthRequest authRequest) {
+    static String login(AuthRequest authRequest) {
         // 1. 校验authType
         AuthTypeEnum authTypeEnum = AuthTypeEnum.getEnumByValue(authRequest.getAuthType());
         // 2. 使用SpringContextUtils获取对应的认证方式
         String authBeanName = AUTH_BASE_KEY + authTypeEnum.getValue();
         AuthStrategy authStrategy = SpringContextUtils.getBean(authBeanName);
-        return authStrategy.login(authRequest.getData());
+        LoginUserVO loginUserVO = authStrategy.login(authRequest.getData());
+        TokenService tokenService = SpringContextUtils.getBean(TokenService.class);
+        return tokenService.createToken(loginUserVO);
     }
 
     /**
