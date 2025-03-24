@@ -63,4 +63,5 @@ public class ProblemSubmitController {
         // 获取封装类
         return ResultUtils.success(problemSubmitService.searchSubmitPageVo(page, submitQueryRequest));
     }
+
 }

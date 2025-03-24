@@ -1,11 +1,13 @@
 package com.sakura.oj.service.impl;
 
+import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sakura.oj.common.ErrorCode;
 import com.sakura.oj.exception.BusinessException;
 import com.sakura.oj.mapper.ProblemSubmitMapper;
+import com.sakura.oj.model.dto.problem.JudgeInfo;
 import com.sakura.oj.model.dto.problem.ProblemSubmitRequest;
 import com.sakura.oj.model.dto.submit.SubmitQueryRequest;
 import com.sakura.oj.model.entity.Problem;
@@ -58,8 +60,8 @@ public class ProblemSubmitServiceImpl extends ServiceImpl<ProblemSubmitMapper, P
         problemSubmit.setUserId(userId);
         problemSubmit.setLanguage(language);
         problemSubmit.setCode(form.getCode());
-
-        problemSubmit.setJudgeInfo("{}");
+        JudgeInfo judgeInfo = new JudgeInfo();
+        problemSubmit.setJudgeInfo(JSONUtil.toJsonStr(judgeInfo));
         problemSubmit.setStatus(ProblemSubmitStatusEnum.WAITING.getValue());
 
         boolean save = this.save(problemSubmit);
@@ -103,8 +105,11 @@ public class ProblemSubmitServiceImpl extends ServiceImpl<ProblemSubmitMapper, P
                 SubmitVo submitVo = new SubmitVo();
                 submitVo.setId(problemSubmit.getId());
                 submitVo.setProblemId(problemSubmit.getProblemId());
+                submitVo.setCode(problemSubmit.getCode());
                 submitVo.setLanguage(problemSubmit.getLanguage());
                 submitVo.setStatus(problemSubmit.getStatus());
+                String judgeInfo = problemSubmit.getJudgeInfo();
+                submitVo.setJudgeInfo(JSONUtil.toBean(judgeInfo, JudgeInfo.class, true));
                 return submitVo;
             }).toList());
         }};

@@ -27,6 +27,11 @@ public class SubmitVo implements Serializable {
     private String language;
 
     /**
+     * 提交的代码
+     */
+    private String code;
+
+    /**
      * 判题信息（json 对象）
      */
     private JudgeInfo judgeInfo;
