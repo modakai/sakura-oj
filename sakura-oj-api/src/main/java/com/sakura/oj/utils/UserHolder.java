@@ -1,5 +1,7 @@
 package com.sakura.oj.utils;
 
+import com.sakura.oj.common.ErrorCode;
+import com.sakura.oj.exception.BusinessException;
 import com.sakura.oj.model.enums.UserRoleEnum;
 import com.sakura.oj.model.vo.LoginUserVO;
 
@@ -25,7 +27,9 @@ public class UserHolder {
      * @return 用户信息
      */
     public static LoginUserVO getUser() {
-        return userThreadLocal.get();
+        LoginUserVO user = userThreadLocal.get();
+        isEmpty(user);
+        return user;
     }
 
     /**
@@ -35,7 +39,8 @@ public class UserHolder {
      */
     public static Long getUserId() {
         LoginUserVO user = userThreadLocal.get();
-        return user != null ? user.getId() : null;
+        isEmpty(user);
+        return user.getId();
     }
 
     /**
@@ -65,5 +70,11 @@ public class UserHolder {
      */
     public static void removeUser() {
         userThreadLocal.remove();
+    }
+
+    private static void isEmpty(LoginUserVO loginUserVO) {
+        if (loginUserVO == null) {
+            throw new BusinessException(ErrorCode.NOT_LOGIN_ERROR);
+        }
     }
 } 

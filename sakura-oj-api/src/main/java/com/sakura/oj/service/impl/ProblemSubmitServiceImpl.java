@@ -1,16 +1,21 @@
 package com.sakura.oj.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sakura.oj.common.ErrorCode;
 import com.sakura.oj.exception.BusinessException;
 import com.sakura.oj.mapper.ProblemSubmitMapper;
 import com.sakura.oj.model.dto.problem.ProblemSubmitRequest;
+import com.sakura.oj.model.dto.submit.SubmitQueryRequest;
 import com.sakura.oj.model.entity.Problem;
 import com.sakura.oj.model.entity.ProblemSubmit;
 import com.sakura.oj.model.enums.ProblemSubmitLanguageEnum;
 import com.sakura.oj.model.enums.ProblemSubmitStatusEnum;
+import com.sakura.oj.model.vo.SubmitVo;
 import com.sakura.oj.service.ProblemService;
 import com.sakura.oj.service.ProblemSubmitService;
+import com.sakura.oj.utils.UserHolder;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -63,6 +68,49 @@ public class ProblemSubmitServiceImpl extends ServiceImpl<ProblemSubmitMapper, P
         }
         return problemSubmit.getId();
     }
+
+    @Override
+    public Page<SubmitVo> searchSubmitPageVo(Page<ProblemSubmit> page, SubmitQueryRequest submitQueryRequest) {
+        // 1. 构建查询条件
+        Long id = submitQueryRequest.getId();
+        Long problemId = submitQueryRequest.getProblemId();
+        String language = submitQueryRequest.getLanguage();
+        Integer status = submitQueryRequest.getStatus();
+        Long userId = UserHolder.getUserId();
+
+        Problem problem = problemService.getById(problemId);
+        if (ObjectUtils.isEmpty(problem)) {
+            throw new BusinessException(ErrorCode.NOT_FOUND_ERROR, "题目不存在");
+        }
+
+        LambdaQueryWrapper<ProblemSubmit> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(ObjectUtils.isNotEmpty(id), ProblemSubmit::getId, id);
+        queryWrapper.eq(ObjectUtils.isNotEmpty(userId), ProblemSubmit::getUserId, userId);
+        queryWrapper.eq(ObjectUtils.isNotEmpty(problemId), ProblemSubmit::getProblemId, problemId);
+        queryWrapper.eq(ObjectUtils.isNotEmpty(language), ProblemSubmit::getLanguage, language);
+        queryWrapper.eq(ObjectUtils.isNotEmpty(status), ProblemSubmit::getStatus, status);
+
+        // 2. 查询数据
+        this.page(page, queryWrapper);
+
+        // 3. 封装返回
+        return new Page<>() {{
+            setTotal(page.getTotal());
+            setPages(page.getPages());
+            setCurrent(page.getCurrent());
+            setSize(page.getSize());
+            setRecords(page.getRecords().stream().map(problemSubmit -> {
+                SubmitVo submitVo = new SubmitVo();
+                submitVo.setId(problemSubmit.getId());
+                submitVo.setProblemId(problemSubmit.getProblemId());
+                submitVo.setLanguage(problemSubmit.getLanguage());
+                submitVo.setStatus(problemSubmit.getStatus());
+                return submitVo;
+            }).toList());
+        }};
+    }
+
+
 }
 
 

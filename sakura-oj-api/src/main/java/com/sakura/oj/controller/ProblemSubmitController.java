@@ -1,11 +1,18 @@
 package com.sakura.oj.controller;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.sakura.oj.common.BaseResponse;
+import com.sakura.oj.common.ErrorCode;
 import com.sakura.oj.common.ResultUtils;
+import com.sakura.oj.exception.ThrowUtils;
 import com.sakura.oj.model.dto.problem.ProblemSubmitRequest;
+import com.sakura.oj.model.dto.submit.SubmitQueryRequest;
+import com.sakura.oj.model.entity.ProblemSubmit;
 import com.sakura.oj.model.vo.LoginUserVO;
+import com.sakura.oj.model.vo.SubmitVo;
 import com.sakura.oj.service.ProblemSubmitService;
 import com.sakura.oj.utils.UserHolder;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -35,5 +42,25 @@ public class ProblemSubmitController {
         LoginUserVO loginUser = UserHolder.getUser();
         Long userId = loginUser.getId();
         return ResultUtils.success(problemSubmitService.doProblemSubmit(userId, form));
+    }
+
+    /**
+     * 分页获取提交列表（封装类）
+     *
+     * @param submitQueryRequest {@link SubmitQueryRequest}
+     * @return {@link BaseResponse}<{@link Page<SubmitVo>}>
+     */
+    @PostMapping("/list/page")
+    public BaseResponse<Page<SubmitVo>> listProblemVOByPage(@RequestBody @Validated SubmitQueryRequest submitQueryRequest) {
+        long current = submitQueryRequest.getCurrent();
+        long size = submitQueryRequest.getPageSize();
+        // 限制爬虫
+        ThrowUtils.throwIf(size > 20, ErrorCode.PARAMS_ERROR);
+
+        // 创建分页对象
+        Page<ProblemSubmit> page = new Page<>(current, size);
+
+        // 获取封装类
+        return ResultUtils.success(problemSubmitService.searchSubmitPageVo(page, submitQueryRequest));
     }
 }

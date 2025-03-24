@@ -1,8 +1,11 @@
 package com.sakura.oj.service;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.sakura.oj.model.dto.problem.ProblemSubmitRequest;
+import com.sakura.oj.model.dto.submit.SubmitQueryRequest;
 import com.sakura.oj.model.entity.ProblemSubmit;
+import com.sakura.oj.model.vo.SubmitVo;
 
 /**
  * @author Sakura
@@ -18,4 +21,12 @@ public interface ProblemSubmitService extends IService<ProblemSubmit> {
      * @return 记录的id
      */
     Long doProblemSubmit(Long userId, ProblemSubmitRequest form);
+
+    /**
+     * 分页查询提交记录
+     *
+     * @param submitQueryRequest 查询条件
+     * @return 分页结果
+     */
+    Page<SubmitVo> searchSubmitPageVo(Page<ProblemSubmit> page, SubmitQueryRequest submitQueryRequest);
 }
