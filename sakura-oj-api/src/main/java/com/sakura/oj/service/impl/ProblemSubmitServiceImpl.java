@@ -12,17 +12,26 @@ import com.sakura.oj.model.dto.problem.ProblemSubmitRequest;
 import com.sakura.oj.model.dto.submit.SubmitQueryRequest;
 import com.sakura.oj.model.entity.Problem;
 import com.sakura.oj.model.entity.ProblemSubmit;
+import com.sakura.oj.model.entity.User;
 import com.sakura.oj.model.enums.ProblemSubmitLanguageEnum;
 import com.sakura.oj.model.enums.ProblemSubmitStatusEnum;
+import com.sakura.oj.model.vo.ProblemSubmitVo;
 import com.sakura.oj.model.vo.SubmitVo;
+import com.sakura.oj.model.vo.UserVO;
 import com.sakura.oj.service.ProblemService;
 import com.sakura.oj.service.ProblemSubmitService;
+import com.sakura.oj.service.UserService;
 import com.sakura.oj.utils.UserHolder;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * @author Sakura
@@ -35,6 +44,8 @@ public class ProblemSubmitServiceImpl extends ServiceImpl<ProblemSubmitMapper, P
 
     @Resource
     private ProblemService problemService;
+    @Resource
+    private UserService userService;
 
     // todo 后期使用redis做幂等，多次提交拦截，让数据库只生成一条记录，避免重复提交
     @Override
@@ -122,6 +133,39 @@ public class ProblemSubmitServiceImpl extends ServiceImpl<ProblemSubmitMapper, P
         queryWrapper.eq(ObjectUtils.isNotEmpty(language), ProblemSubmit::getLanguage, language);
         queryWrapper.eq(ObjectUtils.isNotEmpty(status), ProblemSubmit::getStatus, status);
         return queryWrapper;
+    }
+
+    @Override
+    public Page<ProblemSubmitVo> getProblemSubmitVOPage(Page<ProblemSubmit> problemPage) {
+        List<ProblemSubmit> records = problemPage.getRecords();
+        Set<Long> userIds = records.stream().map(ProblemSubmit::getUserId).collect(Collectors.toSet());
+        List<User> users = userService.listByIds(userIds);
+        Map<Long, UserVO> userMap = users.stream().collect(Collectors.toMap(User::getId, user -> userService.getUserVO(user)));
+
+        ArrayList<ProblemSubmitVo> problemSubmitVos = new ArrayList<>(records.size());
+        for (ProblemSubmit record : records) {
+            ProblemSubmitVo problemSubmitVo = new ProblemSubmitVo();
+            problemSubmitVo.setId(record.getId());
+            problemSubmitVo.setProblemId(record.getProblemId());
+            problemSubmitVo.setUserId(record.getUserId());
+            problemSubmitVo.setLanguage(record.getLanguage());
+            problemSubmitVo.setCode(record.getCode());
+            problemSubmitVo.setJudgeInfo(JSONUtil.toBean(record.getJudgeInfo(), JudgeInfo.class, true));
+            problemSubmitVo.setStatus(record.getStatus());
+            problemSubmitVo.setUserVO(userMap.get(record.getUserId()));
+            problemSubmitVo.setCreateTime(record.getCreateTime());
+            problemSubmitVo.setUpdateTime(record.getUpdateTime());
+
+            problemSubmitVos.add(problemSubmitVo);
+        }
+
+        return new Page<>() {{
+            setTotal(problemPage.getTotal());
+            setPages(problemPage.getPages());
+            setCurrent(problemPage.getCurrent());
+            setSize(problemPage.getSize());
+            setRecords(problemSubmitVos);
+        }};
     }
 
 }

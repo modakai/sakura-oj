@@ -1,20 +1,25 @@
 package com.sakura.oj.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.sakura.oj.annotation.AuthCheck;
 import com.sakura.oj.common.BaseResponse;
 import com.sakura.oj.common.ErrorCode;
 import com.sakura.oj.common.ResultUtils;
+import com.sakura.oj.constant.UserConstant;
 import com.sakura.oj.exception.ThrowUtils;
+import com.sakura.oj.model.dto.problem.ProblemQueryRequest;
 import com.sakura.oj.model.dto.problem.ProblemSubmitRequest;
 import com.sakura.oj.model.dto.submit.SubmitQueryRequest;
 import com.sakura.oj.model.entity.ProblemSubmit;
 import com.sakura.oj.model.vo.LoginUserVO;
+import com.sakura.oj.model.vo.ProblemSubmitVo;
 import com.sakura.oj.model.vo.SubmitVo;
 import com.sakura.oj.service.ProblemSubmitService;
 import com.sakura.oj.utils.UserHolder;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
@@ -24,7 +29,7 @@ import javax.annotation.Resource;
  *
  * @author sakura
  */
-//@RequestMapping("problem_submit")
+@RequestMapping("problem/submit")
 @RestController
 public class ProblemSubmitController {
 
@@ -37,12 +42,30 @@ public class ProblemSubmitController {
      * @param form {@link ProblemSubmitRequest}
      * @return 提交记录id
      */
-    @PostMapping("problem/submit")
+    @PostMapping("/")
     public BaseResponse<Long> doProblemSubmit(@RequestBody ProblemSubmitRequest form) {
         LoginUserVO loginUser = UserHolder.getUser();
         Long userId = loginUser.getId();
         return ResultUtils.success(problemSubmitService.doProblemSubmit(userId, form));
     }
+
+    /**
+     * 分页获取题目列表（仅管理员可用）
+     *
+     * @param problemQueryRequest {@link ProblemQueryRequest}
+     * @return {@link BaseResponse}<{@link Page<ProblemSubmit>}>
+     */
+    @PostMapping("/list/page")
+    @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
+    public BaseResponse<Page<ProblemSubmitVo>> listProblemByPage(@RequestBody SubmitQueryRequest problemQueryRequest) {
+        long current = problemQueryRequest.getCurrent();
+        long size = problemQueryRequest.getPageSize();
+        // 查询数据库
+        Page<ProblemSubmit> problemPage = problemSubmitService.page(new Page<>(current, size),
+                problemSubmitService.getQueryWrapper(problemQueryRequest));
+        return ResultUtils.success(problemSubmitService.getProblemSubmitVOPage(problemPage));
+    }
+
 
     /**
      * 分页获取自己的提交列表

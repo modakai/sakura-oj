@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.sakura.oj.model.dto.problem.ProblemSubmitRequest;
 import com.sakura.oj.model.dto.submit.SubmitQueryRequest;
 import com.sakura.oj.model.entity.ProblemSubmit;
+import com.sakura.oj.model.vo.ProblemSubmitVo;
 import com.sakura.oj.model.vo.SubmitVo;
 
 /**
@@ -38,4 +39,12 @@ public interface ProblemSubmitService extends IService<ProblemSubmit> {
      * @return
      */
     Wrapper<ProblemSubmit> getQueryWrapper(SubmitQueryRequest problemSubmitQueryRequest);
+
+    /**
+     * 封装分页结果
+     *
+     * @param problemPage 分页结果
+     * @return 分页结果
+     */
+    Page<ProblemSubmitVo> getProblemSubmitVOPage(Page<ProblemSubmit> problemPage);
 }
