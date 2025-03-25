@@ -1,5 +1,6 @@
 package com.sakura.oj.service;
 
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.sakura.oj.model.dto.problem.ProblemSubmitRequest;
@@ -29,4 +30,12 @@ public interface ProblemSubmitService extends IService<ProblemSubmit> {
      * @return 分页结果
      */
     Page<SubmitVo> searchSubmitPageVo(Page<ProblemSubmit> page, SubmitQueryRequest submitQueryRequest);
+
+    /**
+     * 封装查询条件
+     *
+     * @param problemSubmitQueryRequest 查询条件
+     * @return
+     */
+    Wrapper<ProblemSubmit> getQueryWrapper(SubmitQueryRequest problemSubmitQueryRequest);
 }

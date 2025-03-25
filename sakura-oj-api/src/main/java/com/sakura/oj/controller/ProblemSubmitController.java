@@ -45,12 +45,12 @@ public class ProblemSubmitController {
     }
 
     /**
-     * 分页获取提交列表（封装类）
+     * 分页获取自己的提交列表
      *
      * @param submitQueryRequest {@link SubmitQueryRequest}
      * @return {@link BaseResponse}<{@link Page<SubmitVo>}>
      */
-    @PostMapping("/list/page")
+    @PostMapping("my/list/page")
     public BaseResponse<Page<SubmitVo>> listProblemVOByPage(@RequestBody @Validated SubmitQueryRequest submitQueryRequest) {
         long current = submitQueryRequest.getCurrent();
         long size = submitQueryRequest.getPageSize();

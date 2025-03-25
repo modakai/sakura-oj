@@ -74,10 +74,7 @@ public class ProblemSubmitServiceImpl extends ServiceImpl<ProblemSubmitMapper, P
     @Override
     public Page<SubmitVo> searchSubmitPageVo(Page<ProblemSubmit> page, SubmitQueryRequest submitQueryRequest) {
         // 1. 构建查询条件
-        Long id = submitQueryRequest.getId();
         Long problemId = submitQueryRequest.getProblemId();
-        String language = submitQueryRequest.getLanguage();
-        Integer status = submitQueryRequest.getStatus();
         Long userId = UserHolder.getUserId();
 
         Problem problem = problemService.getById(problemId);
@@ -85,12 +82,8 @@ public class ProblemSubmitServiceImpl extends ServiceImpl<ProblemSubmitMapper, P
             throw new BusinessException(ErrorCode.NOT_FOUND_ERROR, "题目不存在");
         }
 
-        LambdaQueryWrapper<ProblemSubmit> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(ObjectUtils.isNotEmpty(id), ProblemSubmit::getId, id);
+        LambdaQueryWrapper<ProblemSubmit> queryWrapper = getQueryWrapper(submitQueryRequest);
         queryWrapper.eq(ObjectUtils.isNotEmpty(userId), ProblemSubmit::getUserId, userId);
-        queryWrapper.eq(ObjectUtils.isNotEmpty(problemId), ProblemSubmit::getProblemId, problemId);
-        queryWrapper.eq(ObjectUtils.isNotEmpty(language), ProblemSubmit::getLanguage, language);
-        queryWrapper.eq(ObjectUtils.isNotEmpty(status), ProblemSubmit::getStatus, status);
 
         // 2. 查询数据
         this.page(page, queryWrapper);
@@ -115,6 +108,21 @@ public class ProblemSubmitServiceImpl extends ServiceImpl<ProblemSubmitMapper, P
         }};
     }
 
+    @Override
+    public LambdaQueryWrapper<ProblemSubmit> getQueryWrapper(SubmitQueryRequest submitQueryRequest) {
+        Long id = submitQueryRequest.getId();
+        Long problemId = submitQueryRequest.getProblemId();
+        String language = submitQueryRequest.getLanguage();
+        Integer status = submitQueryRequest.getStatus();
+
+
+        LambdaQueryWrapper<ProblemSubmit> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(ObjectUtils.isNotEmpty(id), ProblemSubmit::getId, id);
+        queryWrapper.eq(ObjectUtils.isNotEmpty(problemId), ProblemSubmit::getProblemId, problemId);
+        queryWrapper.eq(ObjectUtils.isNotEmpty(language), ProblemSubmit::getLanguage, language);
+        queryWrapper.eq(ObjectUtils.isNotEmpty(status), ProblemSubmit::getStatus, status);
+        return queryWrapper;
+    }
 
 }
 
