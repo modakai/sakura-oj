@@ -45,6 +45,19 @@ export default defineConfig(({ mode }) => {
         '@api': fileURLToPath(new URL('./src/api', import.meta.url)),
       }
     },
+    // Monaco Editor Worker配置
+    worker: {
+      format: 'es',
+    },
+    optimizeDeps: {
+      include: [
+        'monaco-editor/esm/vs/language/typescript/ts.worker',
+        'monaco-editor/esm/vs/language/json/json.worker',
+        'monaco-editor/esm/vs/language/html/html.worker',
+        'monaco-editor/esm/vs/language/css/css.worker',
+        'monaco-editor/esm/vs/editor/editor.worker'
+      ],
+    },
     // 环境变量配置
     define: {
       'process.env': env
