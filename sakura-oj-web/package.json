@@ -12,6 +12,10 @@
   },
   "dependencies": {
     "@arco-themes/vue-sakura-loong": "^0.0.1",
+    "@bytemd/plugin-gfm": "^1.22.0",
+    "@bytemd/plugin-highlight": "^1.22.0",
+    "@bytemd/plugin-math": "^1.22.0",
+    "@bytemd/vue-next": "^1.22.0",
     "axios": "^1.8.2",
     "pinia": "^3.0.1",
     "vue": "^3.5.13",

@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import MdEditor from './MdEditor.vue'
 
-
-const count = ref(0)
+const value = ref('')
+const onChange = (v: string) => {
+  value.value = v
+}
 </script>
 
 <template>
-  <div>1</div>
+  <MdEditor :value="value" :onChange="onChange" />
 </template>
 
 <style scoped>
