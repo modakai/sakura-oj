@@ -5,6 +5,8 @@ export enum AccessEnum {
     NOT_LOGIN = 'not_login'
   }
   
+export const ACCESS_TOKEN_KEY = 'ACCESS_TOKEN'
+  
 /**
  * 判断用户是否具有某种权限 
  * @param loginUser 登录用户信息
@@ -33,4 +35,12 @@ export const hasAccess = (loginUser: any, needAccess: string = AccessEnum.NOT_LO
         }
     }
     return false
+}
+
+export const setToken = (token: string) => {
+    localStorage.setItem(ACCESS_TOKEN_KEY, token)
+}
+
+export const getToken = () => {
+    return localStorage.getItem(ACCESS_TOKEN_KEY)
 }

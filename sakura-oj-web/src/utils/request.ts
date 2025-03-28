@@ -9,6 +9,7 @@ import axios from 'axios'
 
 import router from '@/router'
 import { Modal, Notification } from '@arco-design/web-vue'
+import { ACCESS_TOKEN_KEY, getToken } from './accessUtil'
 
 /**
  * @description: request method
@@ -66,8 +67,8 @@ async function requestHandler(
     config.baseURL = import.meta.env.VITE_APP_BASE_API_DEV
   }
   // const token = useAuthorization()
-
-  // if (token.value && config.token !== false) config.headers.set(STORAGE_AUTHORIZE_KEY, token.value)
+  const token = getToken()
+  if (token && config.token !== false) config.headers.set(ACCESS_TOKEN_KEY, token)
 
   // if (config.loading) axiosLoading.addLoading()
   return config
