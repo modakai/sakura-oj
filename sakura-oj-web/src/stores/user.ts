@@ -1,4 +1,5 @@
 import { getUserInfoApi, loginApi, logoutApi } from '@/api/auth/auth'
+import { getToken, setToken, removeToken } from '@/utils/accessUtil'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
@@ -8,13 +9,15 @@ import { ref } from 'vue'
 export const useUserStore = defineStore('user', () => {
   // 登录用户信息
   const userInfo = ref<API.LoginUser>()
+  const token = ref<string>(getToken() || '')
 
   // 登录
   const login = async (params: API.AuthParams) => {
     try {
       // 登录
       const res = await loginApi(params)
-      userInfo.value = res.data
+      token.value = res.data || ''
+      setToken(token.value || '')
     } catch (error: any) {
       throw new Error(error.message)
     }
@@ -33,11 +36,22 @@ export const useUserStore = defineStore('user', () => {
 
   // 登出
   const logout = async () => {
-    await logoutApi()
+    try {
+      // 调用登出API
+      await logoutApi()
+    } catch (error) {
+      console.error('登出失败', error)
+    } finally {
+      // 无论API调用是否成功，都清除本地状态
+      userInfo.value = undefined
+      token.value = ''
+      removeToken()
+    }
   }
 
   return {
     userInfo,
+    token,
     login,
     getUserInfo,
     logout

@@ -1,6 +1,7 @@
 import router from './index'
 import { useUserStore } from '@/stores/user'
-import { hasAccess } from '@/utils/accessUtil'
+import { hasAccess, getToken, removeToken, AccessEnum } from '@/utils/accessUtil'
+import { Message } from '@arco-design/web-vue'
 
 // 添加全局前置守卫
 router.beforeEach(async (to, from, next) => {
@@ -13,43 +14,63 @@ router.beforeEach(async (to, from, next) => {
   // 获取路由需要的权限
   const accessPermission = to.meta.access as string | undefined
   
+  // 检查本地缓存中是否有token
+  const token = getToken()
+  const hasToken = !!token
+  
   // 检查是否已有用户信息
-  let isLoggedIn = !!userStore.userInfo
+  const hasUserInfo = !!userStore.userInfo
   
-  // 如果没有用户信息，尝试获取
-  if (!isLoggedIn) {
-    try {
-      // 尝试获取用户信息
-      const userInfo = await userStore.getUserInfo()
-      isLoggedIn = !!userInfo
-    } catch (error) {
-      console.error('获取用户信息失败', error)
-      isLoggedIn = false
+  // 根据不同情况处理
+  if (hasToken) {
+    // 1. 本地缓存有token，但用户信息为空，需要请求用户信息
+    if (!hasUserInfo) {
+      try {
+        const userInfo = await userStore.getUserInfo()
+        if (!userInfo) {
+          Message.error('获取用户信息失败，请重新登录')
+          // token可能已失效，清除token后重定向到登录页
+          removeToken()
+          next({ path: '/login', replace: true })
+          return
+        }
+      } catch (error) {
+        console.error('获取用户信息失败', error)
+        Message.error('获取用户信息失败，请重新登录')
+        removeToken()
+        next({ path: '/login', replace: true })
+        return
+      }
     }
-  }
-  
-  // 检查路由是否需要登录
-  if (needLogin && !isLoggedIn) {
-    // 需要登录但未登录，重定向到首页
-    console.warn(`访问${to.path}需要登录`)
-    next({ path: '/', replace: true })
-    return
-  }
-  
-  // 如果路由需要权限校验且用户已登录
-  if (accessPermission && isLoggedIn) {
-    // 检查用户是否有该权限
-    if (hasAccess(userStore.userInfo, accessPermission)) {
-      // 有权限，允许访问
-      next()
-    } else {
-      // 无权限，重定向到首页
-      console.warn(`用户没有访问${to.path}的权限: 需要 ${accessPermission}`)
-      next({ path: '/', replace: true })
+    
+    // 2. 本地缓存有token且用户信息不为空，无需请求用户信息
+    // 继续校验权限
+    if (accessPermission) {
+      // 4. 检查用户是否有权限访问该路由
+      if (hasAccess(userStore.userInfo, accessPermission)) {
+        next()
+      } else {
+        Message.error(`您没有访问该页面的权限`)
+        console.warn(`用户没有访问${to.path}的权限: 需要 ${accessPermission}`)
+        next({ path: '/', replace: true })
+      }
       return
     }
+    
+    // 不需要特定权限，直接放行
+    next()
+    return
   } else {
-    // 不需要权限校验或用户未登录但路由不要求登录，直接放行
+    // 3. 本地缓存中不存在token
+    if (needLogin) {
+      // 需要登录但未登录，重定向到登录页并提示
+      Message.warning('请先登录')
+      console.warn(`访问${to.path}需要登录`)
+      next({ path: '/login', query: { redirect: to.fullPath }, replace: true })
+      return
+    }
+    
+    // 不需要登录，直接放行
     next()
   }
 })

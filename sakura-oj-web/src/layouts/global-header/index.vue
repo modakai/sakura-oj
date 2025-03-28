@@ -36,7 +36,7 @@ const handleSelect = (key: string) => {
   <a-row class="global-header" align="center" :wrap="false">
     <a-col  class="logo" flex="100px">
       <!-- Logo移出菜单，放在导航前面 -->
-      <img src="@assets/vue.svg" alt="logo" />
+      <img src="@assets/images/logo.png" alt="logo" />
     </a-col>
     <a-col flex="auto">
       <!-- 桌面端导航 -->

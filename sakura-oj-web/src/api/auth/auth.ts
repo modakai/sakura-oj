@@ -6,7 +6,7 @@ import { usePost, useGet } from '@/utils/request'
  * @returns 
  */
 export function loginApi(params: API.AuthParams) {
-  return usePost<API.LoginUser, API.AuthParams>('/auth/login', params, {
+  return usePost<string, API.AuthParams>('/auth/login', params, {
     // 设置为false的时候不会携带token
     token: false,
     // 是否开启全局请求loading

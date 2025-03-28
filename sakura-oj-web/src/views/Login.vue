@@ -69,11 +69,12 @@
 
 <script setup lang="ts">
 import { ref, reactive } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { Message } from '@arco-design/web-vue'
 import { useUserStore } from '@/stores/user'
 
 const router = useRouter()
+const route = useRoute()
 const userStore = useUserStore()
 const formRef = ref()
 const loading = ref(false)
@@ -107,8 +108,14 @@ const handleSubmit = async (data: {
       })
     })
     
+    // 登录成功后获取用户信息
+    await userStore.getUserInfo()
+    
     Message.success('登录成功')
-    router.push('/')
+    
+    // 获取重定向地址，如果存在则跳转，否则回到首页
+    const redirectPath = route.query.redirect ? String(route.query.redirect) : '/'
+    router.push(redirectPath)
   } catch (error) {
     console.error('登录失败', error)
     Message.error('登录失败，请检查账号和密码')

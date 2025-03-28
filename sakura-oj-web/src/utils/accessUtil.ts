@@ -1,4 +1,3 @@
-
 export enum AccessEnum {
     ADMIN = 'admin',
     USER = 'user',
@@ -43,4 +42,11 @@ export const setToken = (token: string) => {
 
 export const getToken = () => {
     return localStorage.getItem(ACCESS_TOKEN_KEY)
+}
+
+/**
+ * 清除token
+ */
+export const removeToken = () => {
+    localStorage.removeItem(ACCESS_TOKEN_KEY)
 }
