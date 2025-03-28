@@ -36,6 +36,7 @@ export const useUserStore = defineStore('user', () => {
 
   // 登出
   const logout = async () => {
+    
     try {
       // 调用登出API
       await logoutApi()

@@ -34,9 +34,11 @@ const handleSelect = (key: string) => {
 
 <template>
   <a-row class="global-header" align="center" :wrap="false">
-    <a-col  class="logo" flex="100px">
+    <a-col class="logo-container" flex="100px">
       <!-- Logo移出菜单，放在导航前面 -->
-      <img src="@assets/images/logo.png" alt="logo" />
+      <router-link to="/" class="logo-link">
+        <img src="@assets/images/logo-new.png" alt="Sakura OJ" class="logo-image" />
+      </router-link>
     </a-col>
     <a-col flex="auto">
       <!-- 桌面端导航 -->
@@ -49,7 +51,7 @@ const handleSelect = (key: string) => {
       </div>
     </a-col>
     <a-col flex="100px">
-      <div>
+      <div class="user-info">
         {{ userStore.userInfo?.userName }}
       </div>
     </a-col>
@@ -57,17 +59,61 @@ const handleSelect = (key: string) => {
 </template>
 
 <style scoped>
+.global-header {
+  width: 100%;
+  height: 100%;
+  padding: 0 16px;
+}
 
+.logo-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  height: 100%;
+}
 
-.logo {
-  height: 32px;
-  text-align: center;
+.logo-link {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.logo-image {
+  height: 36px;
+  width: auto;
+  object-fit: contain;
+  transition: all 0.3s ease;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  font-weight: 500;
+  color: var(--color-text-1);
 }
 
 /* 响应式调整 */
 @media (max-width: 576px) {
-  .logo {
+  .global-header {
+    padding: 0 10px;
+  }
+  
+  .logo-image {
     height: 28px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1200px) {
+  .logo-image {
+    height: 32px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .logo-image {
+    height: 36px;
   }
 }
 </style>
