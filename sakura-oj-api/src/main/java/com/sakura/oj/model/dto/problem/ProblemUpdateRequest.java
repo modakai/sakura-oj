@@ -10,6 +10,7 @@ import java.io.Serializable;
 
 /**
  * 更新题目请求
+ * todo 接受判题用例、标签等更新信息。以便修改数据
  *
  * @author sakura
  */
