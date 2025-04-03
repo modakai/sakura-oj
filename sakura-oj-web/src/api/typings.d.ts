@@ -1,5 +1,5 @@
 declare namespace API {
-
+  // ============= 通用类型 =============
   interface AuthParams {
      authType: string
      data: string
@@ -24,6 +24,7 @@ declare namespace API {
     asc?: boolean
   }
 
+  // ============= 用户模块相关类型 =============
   interface PageUser {
     records?: User[]
     total?: number
@@ -64,7 +65,6 @@ declare namespace API {
     updateTime?: string
   }
 
-
   interface UserAddRequest {
     userName?: string
     userAccount?: string
@@ -89,4 +89,126 @@ declare namespace API {
     userProfile?: string
     userRole?: string
   }
+
+  // ============= 题目模块相关类型 =============
+  namespace Problem {
+    interface JudgeConfig {
+      time_limit: number;
+      memory_limit: number;
+    }
+
+    interface JudgeCase {
+      input: string;
+      output: string;
+    }
+
+    // 题目添加请求
+    interface ProblemAddRequest {
+      id?: number;  // 编辑时需要id
+      title: string;
+      content: string;
+      judgeCaseList?: JudgeCase[];
+      difficulty?: string;
+      judgeConfig: JudgeConfig;
+      tags?: number[];
+      status?: number; // 状态（0 未发布，1 发布）
+    }
+
+    // 题目更新请求
+    interface ProblemUpdateRequest {
+      id: number;
+      content: string;
+      difficulty?: string;
+      judgeConfig: string | JudgeConfig;
+      status?: number;
+    }
+
+    // 题目查询请求
+    interface ProblemQueryRequest {
+      current?: number;
+      pageSize?: number;
+      sortField?: string;
+      sortOrder?: string;
+      id?: number;
+      title?: string;
+      content?: string;
+      searchText?: string;
+      submitNum?: number;
+      acceptedNum?: number;
+      difficulty?: string;
+      tags?: number[];
+    }
+
+    // 题目
+    interface Problem {
+      id: number;
+      title: string;
+      content: string;
+      submitNum: number;
+      acceptedNum: number;
+      difficulty: string;
+      judgeConfig: string;
+      userId: number;
+      createTime: string;
+      updateTime: string;
+      status: number;
+      isDelete: number;
+    }
+
+    // 题目视图
+    interface ProblemVO {
+      id: number;
+      title: string;
+      tags: string[];
+      content: string;
+      submitNum: number;
+      acceptedNum: number;
+      difficulty: string;
+      judgeConfig?: JudgeConfig; // 判题配置（已经由后端转换为对象）
+      status?: number; // 状态（0 未发布，1 发布）
+      createTime: string;
+      updateTime: string;
+      judgeCaseList?: JudgeCase[]; // 添加判题用例列表
+    }
+
+    // 题目分页结果
+    interface ProblemPage {
+      records: Problem[];
+      total: number;
+      size: number;
+      current: number;
+      orders: OrderItem[];
+      optimizeCountSql: boolean;
+      searchCount: boolean;
+      optimizeJoinOfCountSql: boolean;
+      maxLimit: number;
+      countId: string;
+    }
+
+    // 题目视图分页结果
+    interface ProblemVOPage {
+      records: ProblemVO[];
+      total: number;
+      size: number;
+      current: number;
+      orders: OrderItem[];
+      optimizeCountSql: boolean;
+      searchCount: boolean;
+      optimizeJoinOfCountSql: boolean;
+      maxLimit: number;
+      countId: string;
+    }
+  }
+
+  // 为了向后兼容，保留原有的类型引用方式
+  // 这些类型只是对 Problem 命名空间中对应类型的引用
+  interface JudgeConfig extends Problem.JudgeConfig {}
+  interface JudgeCase extends Problem.JudgeCase {}
+  interface ProblemAddRequest extends Problem.ProblemAddRequest {}
+  interface ProblemUpdateRequest extends Problem.ProblemUpdateRequest {}
+  interface ProblemQueryRequest extends Problem.ProblemQueryRequest {}
+  interface Problem extends Problem.Problem {}
+  interface ProblemVO extends Problem.ProblemVO {}
+  interface ProblemPage extends Problem.ProblemPage {}
+  interface ProblemVOPage extends Problem.ProblemVOPage {}
 }

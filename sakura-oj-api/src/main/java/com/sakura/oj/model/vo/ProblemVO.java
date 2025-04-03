@@ -1,6 +1,9 @@
 package com.sakura.oj.model.vo;
 
+import com.sakura.oj.model.entity.JudgeConfig;
 import com.sakura.oj.model.entity.Problem;
+import com.sakura.oj.model.entity.ProblemJudgeCase;
+import com.sakura.oj.model.entity.Tag;
 import lombok.Data;
 import org.springframework.beans.BeanUtils;
 
@@ -48,6 +51,22 @@ public class ProblemVO implements Serializable {
      * 难度；EASY简单，MEDIUM中等，HARD困难
      */
     private String difficulty;
+
+    /**
+     * 判题配置
+     */
+    private JudgeConfig judgeConfig;
+
+    /**
+     * 判题用例
+     */
+    private List<ProblemJudgeCase> judgeCaseList;
+
+    /**
+     * 标签列表
+     */
+    private List<Tag> tagsList;
+
 
     /**
      * 创建时间

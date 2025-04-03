@@ -1,6 +1,7 @@
 package com.sakura.oj.controller;
 
 import cn.hutool.json.JSONUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.sakura.oj.annotation.AuthCheck;
 import com.sakura.oj.common.BaseResponse;
@@ -14,12 +15,12 @@ import com.sakura.oj.model.dto.problem.ProblemAddRequest;
 import com.sakura.oj.model.dto.problem.ProblemQueryRequest;
 import com.sakura.oj.model.dto.problem.ProblemUpdateRequest;
 import com.sakura.oj.model.entity.Problem;
+import com.sakura.oj.model.entity.ProblemJudgeCase;
 import com.sakura.oj.model.enums.DifficultyEnum;
 import com.sakura.oj.model.vo.LoginUserVO;
 import com.sakura.oj.model.vo.ProblemVO;
 import com.sakura.oj.service.ProblemJudgeCaseService;
 import com.sakura.oj.service.ProblemService;
-import com.sakura.oj.service.UserService;
 import com.sakura.oj.utils.UserHolder;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -43,11 +44,10 @@ public class ProblemController {
 
     @Resource
     private ProblemService problemService;
+
     @Resource
     private ProblemJudgeCaseService judgeCaseService;
 
-    @Resource
-    private UserService userService;
 
     // region 增删改查
 
@@ -135,6 +135,7 @@ public class ProblemController {
         // 操作数据库
         boolean result = problemService.updateById(problem);
         ThrowUtils.throwIf(!result, ErrorCode.OPERATION_ERROR);
+        // todo 更新标签、判题用例等
         return ResultUtils.success(true);
     }
 
@@ -145,13 +146,31 @@ public class ProblemController {
      * @return {@link BaseResponse}<{@link ProblemVO}>
      */
     @GetMapping("/get/vo/{id}")
-    public BaseResponse<ProblemVO> getProblemVOById(@PathVariable long id, HttpServletRequest request) {
+    public BaseResponse<ProblemVO> getProblemVOById(@PathVariable long id) {
         ThrowUtils.throwIf(id <= 0, ErrorCode.PARAMS_ERROR);
         // 查询数据库
         Problem problem = problemService.getById(id);
         ThrowUtils.throwIf(problem == null, ErrorCode.NOT_FOUND_ERROR);
         // 获取封装类
-        return ResultUtils.success(problemService.getProblemVO(problem, request));
+        ProblemVO problemVO = problemService.getProblemVO(problem);
+
+        // 查询用例信息
+        int limit = 3;
+        LoginUserVO loginUserVO = null;
+        try {
+            loginUserVO = UserHolder.getUser();
+        } finally {
+            LambdaQueryWrapper<ProblemJudgeCase> queryWrapper = new LambdaQueryWrapper<ProblemJudgeCase>();
+            queryWrapper.eq(ProblemJudgeCase::getProblemId, id);
+            if (loginUserVO != null && loginUserVO.getUserRole().equals(UserConstant.ADMIN_ROLE)) {
+                limit = 1000;
+            }
+            queryWrapper.last("limit " + limit);
+            List<ProblemJudgeCase> judgeCases = judgeCaseService.list(queryWrapper);
+            problemVO.setJudgeCaseList(judgeCases);
+        }
+
+        return ResultUtils.success(problemVO);
     }
 
     /**

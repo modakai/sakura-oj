@@ -1,6 +1,7 @@
 package com.sakura.oj.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -8,6 +9,7 @@ import com.sakura.oj.common.ErrorCode;
 import com.sakura.oj.exception.ThrowUtils;
 import com.sakura.oj.mapper.ProblemMapper;
 import com.sakura.oj.model.dto.problem.ProblemQueryRequest;
+import com.sakura.oj.model.entity.JudgeConfig;
 import com.sakura.oj.model.entity.Problem;
 import com.sakura.oj.model.vo.ProblemVO;
 import com.sakura.oj.service.ProblemService;
@@ -91,16 +93,18 @@ public class ProblemServiceImpl extends ServiceImpl<ProblemMapper, Problem> impl
      * 获取题目封装
      *
      * @param problem
-     * @param request
      * @return
      */
     @Override
-    public ProblemVO getProblemVO(Problem problem, HttpServletRequest request) {
+    public ProblemVO getProblemVO(Problem problem) {
         // 对象转封装类
         ProblemVO problemVO = ProblemVO.objToVo(problem);
 
         List<String> tags = problemTagService.listByProblemId(problemVO.getId());
         problemVO.setTags(tags);
+
+        String judgeConfig = problem.getJudgeConfig();
+        problemVO.setJudgeConfig(JSONUtil.toBean(judgeConfig, JudgeConfig.class));
 
         return problemVO;
     }

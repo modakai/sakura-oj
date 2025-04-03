@@ -43,5 +43,38 @@ export const routes: RouteRecordRaw[] = [
     name: 'editor',
     component: () => import('@/views/EditorDemo.vue'),
     meta: { title: '代码编辑器', isLogin: false }
+  },
+  // 管理员题目管理路由
+  {
+    path: '/admin/problem',
+    name: 'adminProblem',
+    component: () => import('@/views/admin/problem/index.vue'),
+    meta: { 
+      title: '题目管理', 
+      isLogin: true, 
+      access: AccessEnum.ADMIN
+    }
+  },
+  {
+    path: '/admin/problem/add',
+    name: 'adminProblemAdd',
+    component: () => import('@/views/admin/problem/ProblemEdit.vue'),
+    meta: { 
+      title: '创建题目', 
+      isLogin: true, 
+      access: AccessEnum.ADMIN,
+      hidden: true
+    }
+  },
+  {
+    path: '/admin/problem/edit/:id',
+    name: 'adminProblemEdit',
+    component: () => import('@/views/admin/problem/ProblemEdit.vue'),
+    meta: { 
+      title: '编辑题目', 
+      isLogin: true, 
+      access: AccessEnum.ADMIN,
+      hidden: true
+    }
   }
 ]

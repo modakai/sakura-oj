@@ -34,10 +34,9 @@ public interface ProblemService extends IService<Problem> {
      * 获取题目封装
      *
      * @param problem
-     * @param request
      * @return
      */
-    ProblemVO getProblemVO(Problem problem, HttpServletRequest request);
+    ProblemVO getProblemVO(Problem problem);
 
     /**
      * 分页获取题目封装

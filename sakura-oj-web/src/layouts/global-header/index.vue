@@ -7,12 +7,11 @@ import { useUserStore } from '@/stores/user'
 import { hasAccess } from '@/utils/accessUtil'
 const { breakpoint, isMobile } = useBreakpoint()
 const userStore = useUserStore()
-
+const router = useRouter()
 
 // 计算菜单模式：移动端为垂直模式，其他为水平模式
 const menuMode = computed(() => (isMobile() ? 'vertical' : 'horizontal'))
 
-const router = useRouter()
 const route = useRoute()
 const visibleRoutes = computed((): RouteRecordRaw[] => routes.filter(item => {
   if (item.meta?.hidden) {
@@ -29,6 +28,11 @@ const visibleRoutes = computed((): RouteRecordRaw[] => routes.filter(item => {
 const selectedKeys = computed(() => [route.path])
 const handleSelect = (key: string) => {
   router.push({ path: key })
+}
+
+// 跳转到登录页
+const goToLogin = () => {
+  router.push('/login')
 }
 </script>
 
@@ -52,7 +56,12 @@ const handleSelect = (key: string) => {
     </a-col>
     <a-col flex="100px">
       <div class="user-info">
-        {{ userStore.userInfo?.userName }}
+        <template v-if="userStore.userInfo">
+          {{ userStore.userInfo.userName }}
+        </template>
+        <a-button v-else type="primary" size="small" @click="goToLogin">
+          登录
+        </a-button>
       </div>
     </a-col>
   </a-row>

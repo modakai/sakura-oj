@@ -1,5 +1,6 @@
 package com.sakura.oj.service.impl;
 
+import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -54,6 +55,7 @@ public class ProblemTagServiceImpl extends ServiceImpl<ProblemTagMapper, Problem
         List<ProblemTag> problemTagList = list(queryWrapper);
         if (problemTagList != null) {
             List<Long> tagIdList = problemTagList.stream().map(ProblemTag::getTagId).collect(Collectors.toList());
+            if (CollUtil.isEmpty(tagIdList)) return List.of();
             // 根据tagIdList查询标签
             return tagService.listByIds(tagIdList).stream().map(Tag::getName).toList();
         }
