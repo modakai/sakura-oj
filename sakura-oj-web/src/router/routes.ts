@@ -76,5 +76,25 @@ export const routes: RouteRecordRaw[] = [
       access: AccessEnum.ADMIN,
       hidden: true
     }
+  },
+  // 用户题库页面路由
+  {
+    path: '/problem',
+    name: 'problemBank',
+    component: () => import('@/views/problem/index.vue'),
+    meta: { 
+      title: '题库', 
+      isLogin: false
+    }
+  },
+  {
+    path: '/problem/:id',
+    name: 'problemDetail',
+    component: () => import('@/views/problem/Detail.vue'),
+    meta: { 
+      title: '题目详情', 
+      isLogin: false,
+      hidden: true
+    }
   }
 ]

@@ -98,11 +98,29 @@ declare namespace API {
 
   // ============= 题目模块相关类型 =============
   namespace Problem {
+    // 题目基本信息
+    interface ProblemVO {
+      id: number
+      title: string
+      tags: string[]
+      tagsList: Tag[]
+      content: string
+      submitNum: number
+      acceptedNum: number
+      difficulty: string
+      judgeConfig: JudgeConfig
+      judgeCaseList: JudgeCase[]
+      createTime: string
+      updateTime: string
+    }
+
+    // 判题配置
     interface JudgeConfig {
       time_limit: number;
       memory_limit: number;
     }
 
+    // 判题用例
     interface JudgeCase {
       id?: number;
       problemId?: number;
@@ -161,22 +179,6 @@ declare namespace API {
       updateTime: string;
       status: number;
       isDelete: number;
-    }
-
-    // 题目视图
-    interface ProblemVO {
-      id: number;
-      title: string;
-      tags: string[];
-      content: string;
-      submitNum: number;
-      acceptedNum: number;
-      difficulty: string;
-      judgeConfig: JudgeConfig;
-      judgeCaseList?: JudgeCase[];
-      tagsList?: Tag[];
-      createTime: string;
-      updateTime: string;
     }
 
     // 题目分页结果

@@ -56,4 +56,12 @@ export function publishProblemApi(id: number) {
  */
 export function unpublishProblemApi(id: number) {
   return usePost<boolean>(`/problem/unpublish/${id}`)
+}
+
+/**
+ * 分页获取题目列表（用户端）
+ * @param params - 查询参数
+ */
+export const getProblemListPageVoApi = (params: API.ProblemQueryRequest) => {
+  return usePost<API.ProblemVOPage, API.ProblemQueryRequest>('/problem/list/page/vo', params)
 } 
