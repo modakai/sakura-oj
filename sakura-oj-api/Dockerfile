@@ -3,7 +3,6 @@ FROM bellsoft/liberica-openjdk-debian:17.0.11-cds
 
 LABEL maintainer="sakura"
 
-# todo 项目自己的项目名称
 RUN mkdir -p /sakura/server/logs \
     /sakura/server/temp \
     /sakura/skywalking/agent
