@@ -55,6 +55,7 @@
                     #{tagId}
                 </foreach>
             </if>
+            p.status = 1 and
             p.is_delete = 0
         </where>
     </select>
