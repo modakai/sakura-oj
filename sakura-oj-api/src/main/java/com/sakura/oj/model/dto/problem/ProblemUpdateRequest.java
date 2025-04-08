@@ -50,7 +50,7 @@ public class ProblemUpdateRequest implements Serializable {
     /**
      * 标签列表
      */
-    private List<Integer> tags;
+    private List<Long> tags;
 
     /**
      * 判题用例列表

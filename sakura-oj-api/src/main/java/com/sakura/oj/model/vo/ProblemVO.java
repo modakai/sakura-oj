@@ -28,11 +28,6 @@ public class ProblemVO implements Serializable {
     private String title;
 
     /**
-     * 标签列表
-     */
-    private List<String> tags;
-
-    /**
      * 内容
      */
     private String content;
@@ -66,7 +61,6 @@ public class ProblemVO implements Serializable {
      * 标签列表
      */
     private List<Tag> tagsList;
-
 
     /**
      * 创建时间

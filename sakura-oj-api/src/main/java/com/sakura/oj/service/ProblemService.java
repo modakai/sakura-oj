@@ -3,11 +3,13 @@ package com.sakura.oj.service;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.sakura.oj.model.dto.judge.JudgeCaseAddRequest;
 import com.sakura.oj.model.dto.problem.ProblemQueryRequest;
 import com.sakura.oj.model.entity.Problem;
 import com.sakura.oj.model.vo.ProblemVO;
 
 import javax.servlet.http.HttpServletRequest;
+import java.util.List;
 
 /**
  * 题目服务
@@ -56,5 +58,15 @@ public interface ProblemService extends IService<Problem> {
      * @return 分页题目列表
      */
     Page<Problem> searchProblemPage(Page<Problem> page, ProblemQueryRequest problemQueryRequest);
+
+    /**
+     * 更新题目标签和用例
+     * 注意：如果传入的标签列表或用例列表为空，将删除该题目对应的所有标签或用例
+     *
+     * @param problemId     题目id
+     * @param tagIdList     标签id列表，如果为null则不更新，如果为空列表则删除所有标签
+     * @param judgeCaseList 用例列表，如果为null则不更新，如果为空列表则删除所有用例
+     */
+    void updateProblemTagsAndCases(Long problemId, List<Long> tagIdList, List<JudgeCaseAddRequest> judgeCaseList);
 
 }

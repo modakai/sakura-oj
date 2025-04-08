@@ -2,6 +2,7 @@ package com.sakura.oj.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.sakura.oj.model.entity.ProblemTag;
+import com.sakura.oj.model.entity.Tag;
 
 import java.util.List;
 
@@ -24,5 +25,5 @@ public interface ProblemTagService extends IService<ProblemTag> {
      * @param id 题目id
      * @return 标签列表
      */
-    List<String> listByProblemId(Long id);
+    List<Tag> listByProblemId(Long id);
 }

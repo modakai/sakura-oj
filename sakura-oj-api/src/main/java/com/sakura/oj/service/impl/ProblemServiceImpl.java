@@ -2,22 +2,25 @@ package com.sakura.oj.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.json.JSONUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sakura.oj.common.ErrorCode;
 import com.sakura.oj.exception.ThrowUtils;
 import com.sakura.oj.mapper.ProblemMapper;
+import com.sakura.oj.model.dto.judge.JudgeCaseAddRequest;
 import com.sakura.oj.model.dto.problem.ProblemQueryRequest;
-import com.sakura.oj.model.entity.JudgeConfig;
-import com.sakura.oj.model.entity.Problem;
+import com.sakura.oj.model.entity.*;
 import com.sakura.oj.model.vo.ProblemVO;
+import com.sakura.oj.service.ProblemJudgeCaseService;
 import com.sakura.oj.service.ProblemService;
 import com.sakura.oj.service.ProblemTagService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
@@ -33,6 +36,9 @@ public class ProblemServiceImpl extends ServiceImpl<ProblemMapper, Problem> impl
 
     @Resource
     private ProblemTagService problemTagService;
+
+    @Resource
+    private ProblemJudgeCaseService judgeCaseService;
 
     /**
      * 校验数据
@@ -97,11 +103,15 @@ public class ProblemServiceImpl extends ServiceImpl<ProblemMapper, Problem> impl
      */
     @Override
     public ProblemVO getProblemVO(Problem problem) {
+
+        problem = getById(problem.getId());
+        ThrowUtils.throwIf(problem == null, ErrorCode.NOT_FOUND_ERROR);
+
         // 对象转封装类
         ProblemVO problemVO = ProblemVO.objToVo(problem);
 
-        List<String> tags = problemTagService.listByProblemId(problemVO.getId());
-        problemVO.setTags(tags);
+        List<Tag> tags = problemTagService.listByProblemId(problemVO.getId());
+        problemVO.setTagsList(tags);
 
         String judgeConfig = problem.getJudgeConfig();
         problemVO.setJudgeConfig(JSONUtil.toBean(judgeConfig, JudgeConfig.class));
@@ -143,5 +153,45 @@ public class ProblemServiceImpl extends ServiceImpl<ProblemMapper, Problem> impl
 
         // 调用Mapper的方法，直接在数据库层面进行所有条件的查询和分页
         return baseMapper.selectPageWithAll(page, problemQueryRequest);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void updateProblemTagsAndCases(Long problemId, List<Long> tagIdList, List<JudgeCaseAddRequest> judgeCaseList) {
+        // 1. 更新标签
+        if (tagIdList != null) {
+            // 先删除原有的标签关联
+            LambdaQueryWrapper<ProblemTag> tagQueryWrapper = new LambdaQueryWrapper<>();
+            tagQueryWrapper.eq(ProblemTag::getProblemId, problemId);
+            problemTagService.remove(tagQueryWrapper);
+
+            // 如果标签列表不为空，则添加新的标签关联
+            if (!tagIdList.isEmpty()) {
+                List<ProblemTag> problemTagList = tagIdList.stream()
+                        .map(tagId -> {
+                            ProblemTag problemTag = new ProblemTag();
+                            problemTag.setProblemId(problemId);
+                            problemTag.setTagId(tagId);
+                            return problemTag;
+                        })
+                        .collect(Collectors.toList());
+                problemTagService.saveBatch(problemTagList);
+            }
+            // 如果标签列表为空，则只执行删除操作，不添加新标签
+        }
+
+        // 2. 更新用例
+        if (judgeCaseList != null) {
+            // 先删除原有的用例
+            LambdaQueryWrapper<ProblemJudgeCase> caseQueryWrapper = new LambdaQueryWrapper<>();
+            caseQueryWrapper.eq(ProblemJudgeCase::getProblemId, problemId);
+            judgeCaseService.remove(caseQueryWrapper);
+
+            // 如果用例列表不为空，则添加新的用例
+            if (!judgeCaseList.isEmpty()) {
+                judgeCaseService.saveBatch(judgeCaseList, problemId);
+            }
+            // 如果用例列表为空，则只执行删除操作，不添加新用例
+        }
     }
 }

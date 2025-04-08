@@ -48,7 +48,7 @@ public class ProblemTagServiceImpl extends ServiceImpl<ProblemTagMapper, Problem
     }
 
     @Override
-    public List<String> listByProblemId(Long id) {
+    public List<Tag> listByProblemId(Long id) {
         LambdaQueryWrapper<ProblemTag> queryWrapper = new LambdaQueryWrapper<ProblemTag>()
                 .eq(ProblemTag::getProblemId, id);
 
@@ -57,7 +57,7 @@ public class ProblemTagServiceImpl extends ServiceImpl<ProblemTagMapper, Problem
             List<Long> tagIdList = problemTagList.stream().map(ProblemTag::getTagId).collect(Collectors.toList());
             if (CollUtil.isEmpty(tagIdList)) return List.of();
             // 根据tagIdList查询标签
-            return tagService.listByIds(tagIdList).stream().map(Tag::getName).toList();
+            return tagService.listByIds(tagIdList);
         }
         return List.of();
     }

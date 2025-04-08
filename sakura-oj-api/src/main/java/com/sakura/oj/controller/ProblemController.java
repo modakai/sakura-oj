@@ -21,6 +21,7 @@ import com.sakura.oj.model.vo.LoginUserVO;
 import com.sakura.oj.model.vo.ProblemVO;
 import com.sakura.oj.service.ProblemJudgeCaseService;
 import com.sakura.oj.service.ProblemService;
+import com.sakura.oj.service.ProblemTagService;
 import com.sakura.oj.utils.UserHolder;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -44,6 +45,9 @@ public class ProblemController {
 
     @Resource
     private ProblemService problemService;
+
+    @Resource
+    private ProblemTagService problemTagService;
 
     @Resource
     private ProblemJudgeCaseService judgeCaseService;
@@ -127,6 +131,7 @@ public class ProblemController {
 
         Problem problem = new Problem();
         BeanUtils.copyProperties(problemUpdateRequest, problem);
+        problem.setJudgeConfig(JSONUtil.toJsonStr(problemUpdateRequest.getJudgeConfig()));
 
         // 判断是否存在
         long id = problemUpdateRequest.getId();
@@ -136,8 +141,9 @@ public class ProblemController {
         boolean result = problemService.updateById(problem);
         ThrowUtils.throwIf(!result, ErrorCode.OPERATION_ERROR);
 
+        // 更新标签和用例
+        problemService.updateProblemTagsAndCases(id, problemUpdateRequest.getTags(), problemUpdateRequest.getJudgeCaseList());
 
-        // todo 更新标签、判题用例等
         return ResultUtils.success(true);
     }
 
@@ -150,9 +156,10 @@ public class ProblemController {
     @GetMapping("/get/vo/{id}")
     public BaseResponse<ProblemVO> getProblemVOById(@PathVariable long id) {
         ThrowUtils.throwIf(id <= 0, ErrorCode.PARAMS_ERROR);
-        // 查询数据库
-        Problem problem = problemService.getById(id);
-        ThrowUtils.throwIf(problem == null, ErrorCode.NOT_FOUND_ERROR);
+
+        Problem problem = new Problem();
+        problem.setId(id);
+
         // 获取封装类
         ProblemVO problemVO = problemService.getProblemVO(problem);
 
@@ -171,6 +178,7 @@ public class ProblemController {
             List<ProblemJudgeCase> judgeCases = judgeCaseService.list(queryWrapper);
             problemVO.setJudgeCaseList(judgeCases);
         }
+
 
         return ResultUtils.success(problemVO);
     }
