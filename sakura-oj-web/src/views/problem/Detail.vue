@@ -1,29 +1,29 @@
 <template>
   <div class="problem-detail-container">
-    <n-card v-if="problem">
-      <template #header>
+    <a-card v-if="problem">
+      <template #title>
         <div class="problem-header">
           <h1>{{ problem.title }}</h1>
           <div class="problem-tags">
-            <n-tag
+            <a-tag
               v-for="tag in problem.tags"
               :key="tag"
-              type="info"
+              color="blue"
               size="small"
               style="margin-right: 6px"
             >
               {{ tag }}
-            </n-tag>
+            </a-tag>
           </div>
           <div class="problem-meta">
-            <n-tag :type="difficultyType">{{ difficultyText }}</n-tag>
+            <a-tag :color="difficultyColor">{{ difficultyText }}</a-tag>
             <span class="stats">通过率: {{ acceptedRate }}</span>
           </div>
         </div>
       </template>
 
-      <n-tabs type="line" animated>
-        <n-tab-pane name="problem" tab="题目描述">
+      <a-tabs type="line">
+        <a-tab-pane key="problem" title="题目描述">
           <!-- 题目描述 -->
           <div v-html="problem.content"></div>
 
@@ -44,79 +44,68 @@
               </div>
             </div>
           </div>
-        </n-tab-pane>
+        </a-tab-pane>
 
-        <n-tab-pane name="submit" tab="提交代码">
+        <a-tab-pane key="submit" title="提交代码">
           <div class="code-editor-container">
             <h3>代码编辑器</h3>
-            <!-- 这里可以集成代码编辑器组件 -->
             <div class="actions">
-              <n-select
-                v-model:value="language"
+              <a-select
+                v-model="language"
                 :options="languageOptions"
                 style="width: 150px"
               />
-              <n-button type="primary" @click="handleSubmit">提交</n-button>
+              <a-button type="primary" @click="handleSubmit">提交</a-button>
             </div>
             <div class="editor-placeholder">
               代码编辑器区域 (集成实际编辑器组件)
             </div>
           </div>
-        </n-tab-pane>
+        </a-tab-pane>
 
-        <n-tab-pane name="solutions" tab="题解">
+        <a-tab-pane key="solutions" title="题解">
           <div class="solutions-container">
             <p>该功能正在开发中...</p>
           </div>
-        </n-tab-pane>
-      </n-tabs>
-    </n-card>
+        </a-tab-pane>
+      </a-tabs>
+    </a-card>
     
-    <n-spin v-else size="large" />
+    <a-spin v-else size="large" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { onMounted, ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { 
-  NCard, 
-  NTag, 
-  NTabs, 
-  NTabPane, 
-  NSelect, 
-  NButton,
-  NSpin
-} from 'naive-ui'
-import type { SelectOption } from 'naive-ui'
-import { problemApi } from '@/api/problem'
+import { getProblemVoByIdApi } from '@/api/problem/problem'
 
 // 路由
 const route = useRoute()
 const problemId = computed(() => Number(route.params.id))
 
 // 题目数据
-const problem = ref<API.Problem.ProblemVO | null>(null)
+const problem = ref<API.ProblemVO | null>(null)
 const loading = ref(true)
 
 // 代码相关
-const language = ref('java')
-const languageOptions: SelectOption[] = [
-  { label: 'Java', value: 'java' },
-  { label: 'C++', value: 'cpp' },
-  { label: 'Python', value: 'python' },
-  { label: 'JavaScript', value: 'javascript' }
+const language = ref('Java')
+const languageOptions = [
+  { label: 'Java', value: 'Java' },
+  { label: 'Golang', value: 'Golang' },
+  { label: 'Python3', value: 'Python3' },
+  { label: 'C++', value: 'C++' }
 ]
 
 // 计算属性
-const difficultyType = computed(() => {
-  if (!problem.value) return 'default'
+const difficultyColor = computed(() => {
+  if (!problem.value) return 'blue'
   const map: Record<string, string> = {
-    'EASY': 'success',
-    'MEDIUM': 'warning',
-    'HARD': 'error'
+    'EASY': 'green',
+    'MEDIUM': 'orange',
+    'HARD': 'red'
   }
-  return map[problem.value.difficulty] || 'default'
+  return map[problem.value.difficulty] || 'blue'
 })
 
 const difficultyText = computed(() => {
@@ -141,7 +130,7 @@ const acceptedRate = computed(() => {
 const fetchProblemDetail = async () => {
   loading.value = true
   try {
-    const res = await problemApi.getProblemVoByIdApi(problemId.value)
+    const res = await getProblemVoByIdApi(problemId.value)
     if (res.data) {
       problem.value = res.data
     }
