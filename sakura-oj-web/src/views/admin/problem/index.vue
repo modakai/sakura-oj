@@ -59,6 +59,9 @@
           <a-button type="text" size="small" @click="editProblem(record)">
             编辑
           </a-button>
+          <a-button type="text" size="small" @click="publishProblem(record)">
+            发布
+          </a-button>
           <a-popconfirm
             content="确定要删除这个题目吗？"
             @ok="deleteProblem(record)"
@@ -78,6 +81,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { Message } from '@arco-design/web-vue'
 import { getProblemListPageApi, deleteProblemApi } from '@/api/problem/problem'
+import dayjs from 'dayjs'
 
 const router = useRouter()
 const loading = ref(false)
@@ -138,12 +142,15 @@ const columns = [
   {
     title: '创建时间',
     dataIndex: 'createTime',
-    width: 200
+    width: 200,
+    render: ({ record }: { record: API.Problem.Problem }) => {
+      return record.createTime ? dayjs(record.createTime).format('YYYY-MM-DD HH:mm:ss') : '-'
+    }
   },
   {
     title: '操作',
     slotName: 'operations',
-    width: 180
+    width: 250
   }
 ]
 
@@ -212,6 +219,11 @@ const createProblem = () => {
 // 编辑题目
 const editProblem = (record: API.Problem.Problem) => {
   router.push(`/admin/problem/edit/${record.id}`)
+}
+
+// 发布题目
+const publishProblem = (record: API.Problem.Problem) => {
+  console.log(record)
 }
 
 // 删除题目
