@@ -13,7 +13,6 @@ import com.sakura.oj.model.dto.tag.TagQueryRequest;
 import com.sakura.oj.model.dto.tag.TagUpdateRequest;
 import com.sakura.oj.model.entity.Tag;
 import com.sakura.oj.service.TagService;
-import com.sakura.oj.service.UserService;
 import com.sakura.oj.utils.UserHolder;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -23,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
 import javax.validation.constraints.NotNull;
+import java.util.List;
 
 /**
  * 标签接口
@@ -37,8 +37,18 @@ public class TagController {
     @Resource
     private TagService tagService;
 
-    @Resource
-    private UserService userService;
+
+    /**
+     * 获取当前系统中全部标签列表
+     *
+     * @return {@link BaseResponse}<{@link List<Tag>}>
+     */
+    @GetMapping("all")
+    public BaseResponse<List<Tag>> getTagList() {
+        List<Tag> tagList = tagService.list();
+        return ResultUtils.success(tagList);
+    }
+
 
     // region 增删改查
 

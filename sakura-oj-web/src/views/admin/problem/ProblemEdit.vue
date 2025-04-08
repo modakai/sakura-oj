@@ -53,13 +53,14 @@
               v-model="problemForm.tags"
               placeholder="请选择标签"
               multiple
-              allow-create
             >
-              <a-option value="1">算法</a-option>
-              <a-option value="2">数据结构</a-option>
-              <a-option value="3">字符串</a-option>
-              <a-option value="4">数组</a-option>
-              <a-option value="5">动态规划</a-option>
+              <a-option
+                v-for="tag in tagStore.tagList"
+                :key="tag.id"
+                :value="tag.id"
+              >
+                {{ tag.name }}
+              </a-option>
             </a-select>
           </a-form-item>
 
@@ -202,7 +203,8 @@
               { label: '难度', value: getDifficultyText(problemForm.difficulty || 'EASY') },
               { label: '时间限制', value: `${problemForm.judgeConfig?.time_limit || 2000} ms` },
               { label: '内存限制', value: `${problemForm.judgeConfig?.memory_limit || 256} KB` },
-              { label: '判题用例', value: `${problemForm.judgeCaseList?.length || 0} 个` }
+              { label: '判题用例', value: `${problemForm.judgeCaseList?.length || 0} 个` },
+              { label: '标签', value: getTagsText(problemForm.tags) }
             ]"
           />
         </a-result>
@@ -218,29 +220,29 @@ import { Message } from '@arco-design/web-vue'
 import MdEditor from '@/components/MdEditor.vue'
 import { addProblemApi, updateProblemApi, getProblemVoByIdApi } from '@/api/problem/problem'
 import { IconFile } from '@arco-design/web-vue/es/icon'
+import { useTagStore } from '@/stores/tag'
 
 const route = useRoute()
 const router = useRouter()
 const formRef = ref()
 const currentStep = ref(0)
 const submitting = ref(false)
+const tagStore = useTagStore()
 
 // 判断是否为编辑模式
 const isEdit = computed(() => route.params.id !== undefined)
 
 // 初始化表单数据
 const problemForm = reactive<API.Problem.ProblemAddRequest>({
-  id: isEdit.value ? Number(route.params.id) : undefined,
   title: '',
   content: '',
-  judgeCaseList: [], // 默认初始化为空数组，避免undefined
+  judgeCaseList: [],
   difficulty: 'MEDIUM',
-  status: 0, // 默认状态
   judgeConfig: {
     time_limit: 2000,
     memory_limit: 256
   },
-  tags: [] as number[]
+  tags: [1]
 })
 
 // 难度文本转换
@@ -257,6 +259,14 @@ const getDifficultyText = (difficulty: string) => {
   }
 }
 
+// 标签文本转换
+const getTagsText = (tags: number[] | undefined) => {
+  if (!tags || tags.length === 0) {
+    return '暂无标签'
+  }
+  return tags.map(tagId => tagStore.getTagNameById(tagId)).join('、')
+}
+
 // 获取题目详情
 const fetchProblemDetail = async (id: number) => {
   try {
@@ -268,35 +278,26 @@ const fetchProblemDetail = async (id: number) => {
       problemForm.title = problem.title || ''
       problemForm.content = problem.content || ''
       problemForm.difficulty = problem.difficulty || 'MEDIUM'
-      problemForm.status = problem.status ?? 0 // 使用??运算符，处理undefined或null
       
-      // 处理judgeConfig - 已经是对象，不需要解析
+      // 处理judgeConfig
       if (problem.judgeConfig) {
         problemForm.judgeConfig = {
           time_limit: Number(problem.judgeConfig.time_limit) || 2000,
           memory_limit: Number(problem.judgeConfig.memory_limit) || 256
         }
-      } else {
-        // 设置默认值
-        problemForm.judgeConfig = {
-          time_limit: 2000,
-          memory_limit: 256
-        }
       }
       
       // 标签处理
-      if (problem.tags && Array.isArray(problem.tags)) {
-        problemForm.tags = problem.tags.map((tag: string) => Number(tag))
-      } else {
-        problemForm.tags = []
+      if (problem.tagsList && Array.isArray(problem.tagsList)) {
+        problemForm.tags = problem.tagsList.map(tag => tag.id)
       }
 
       // 判题用例处理
       if (problem.judgeCaseList && Array.isArray(problem.judgeCaseList)) {
-        problemForm.judgeCaseList = problem.judgeCaseList
-      } else {
-        // 直接设置为空数组，因为JudgeConfig类型中没有judgeCaseList属性
-        problemForm.judgeCaseList = []
+        problemForm.judgeCaseList = problem.judgeCaseList.map(caseItem => ({
+          input: caseItem.input,
+          output: caseItem.output
+        }))
       }
     } else {
       Message.error(res.message || '获取题目详情失败')
@@ -353,9 +354,9 @@ const submitProblem = async () => {
         id: Number(route.params.id),
         content: problemForm.content,
         difficulty: problemForm.difficulty,
-        // 因为后端API可能仍然需要字符串，所以仍需转JSON
-        judgeConfig: JSON.stringify(problemForm.judgeConfig),
-        status: problemForm.status
+        judgeConfig: problemForm.judgeConfig,
+        tags: problemForm.tags,
+        judgeCaseList: problemForm.judgeCaseList
       }
       
       const res = await updateProblemApi(updateData)
@@ -366,13 +367,10 @@ const submitProblem = async () => {
         Message.error(res.message || '更新题目失败')
       }
     } else {
-      // 创建题目前确保数据类型正确
+      // 创建题目
       const submitData: API.Problem.ProblemAddRequest = {
         ...problemForm,
-        // 确保非必要字段有默认值
         difficulty: problemForm.difficulty || 'MEDIUM',
-        status: problemForm.status ?? 0,
-        // 确保判题用例列表存在
         judgeCaseList: problemForm.judgeCaseList || []
       }
       
@@ -398,7 +396,10 @@ const cancelEdit = () => {
 }
 
 // 初始化
-onMounted(() => {
+onMounted(async () => {
+  // 获取标签列表
+  await tagStore.fetchAllTags()
+  
   if (isEdit.value && route.params.id) {
     fetchProblemDetail(Number(route.params.id))
   }

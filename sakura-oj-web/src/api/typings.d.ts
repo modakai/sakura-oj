@@ -90,6 +90,12 @@ declare namespace API {
     userRole?: string
   }
 
+  interface Tag {
+    id: number;
+    name: string;
+    category: number;
+  }
+
   // ============= 题目模块相关类型 =============
   namespace Problem {
     interface JudgeConfig {
@@ -98,20 +104,20 @@ declare namespace API {
     }
 
     interface JudgeCase {
+      id?: number;
+      problemId?: number;
       input: string;
       output: string;
     }
 
     // 题目添加请求
     interface ProblemAddRequest {
-      id?: number;  // 编辑时需要id
       title: string;
       content: string;
       judgeCaseList?: JudgeCase[];
       difficulty?: string;
       judgeConfig: JudgeConfig;
       tags?: number[];
-      status?: number; // 状态（0 未发布，1 发布）
     }
 
     // 题目更新请求
@@ -119,7 +125,9 @@ declare namespace API {
       id: number;
       content: string;
       difficulty?: string;
-      judgeConfig: string | JudgeConfig;
+      judgeConfig: JudgeConfig;
+      tags?: number[];
+      judgeCaseList?: JudgeCase[];
       status?: number;
     }
 
@@ -164,11 +172,11 @@ declare namespace API {
       submitNum: number;
       acceptedNum: number;
       difficulty: string;
-      judgeConfig?: JudgeConfig; // 判题配置（已经由后端转换为对象）
-      status?: number; // 状态（0 未发布，1 发布）
+      judgeConfig: JudgeConfig;
+      judgeCaseList?: JudgeCase[];
+      tagsList?: Tag[];
       createTime: string;
       updateTime: string;
-      judgeCaseList?: JudgeCase[]; // 添加判题用例列表
     }
 
     // 题目分页结果
