@@ -4,14 +4,17 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sakura.oj.common.ErrorCode;
+import com.sakura.oj.exception.BusinessException;
 import com.sakura.oj.exception.ThrowUtils;
 import com.sakura.oj.mapper.ProblemMapper;
 import com.sakura.oj.model.dto.judge.JudgeCaseAddRequest;
 import com.sakura.oj.model.dto.problem.ProblemQueryRequest;
 import com.sakura.oj.model.entity.*;
+import com.sakura.oj.model.enums.ProblemStatusEnum;
 import com.sakura.oj.model.vo.ProblemVO;
 import com.sakura.oj.service.ProblemJudgeCaseService;
 import com.sakura.oj.service.ProblemService;
@@ -24,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
+import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -193,5 +197,46 @@ public class ProblemServiceImpl extends ServiceImpl<ProblemMapper, Problem> impl
             }
             // 如果用例列表为空，则只执行删除操作，不添加新用例
         }
+    }
+
+    @Override
+    public boolean updateProblemStatus(Long id, ProblemStatusEnum problemStatusEnum) {
+        // 1 校验题目在不在
+        if (id == null || problemStatusEnum == null) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR);
+        }
+        Problem problem = getById(id);
+        if (problem == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND_ERROR);
+        }
+        switch (problemStatusEnum) {
+            case PUBLISHED -> {
+                // 3 判断题目是否已经发布
+                if (ProblemStatusEnum.PUBLISHED.getValue().equals(problem.getStatus())) {
+                    throw new BusinessException(ErrorCode.OPERATION_ERROR, "题目已发布");
+                }
+                // 2 判断题目是否存在测试用例
+                long caseCount = judgeCaseService.count(new LambdaQueryWrapper<ProblemJudgeCase>().eq(ProblemJudgeCase::getProblemId, id));
+                if (caseCount == 0) {
+                    throw new BusinessException(ErrorCode.OPERATION_ERROR, "题目未添加测试用例");
+                }
+                return update(new LambdaUpdateWrapper<Problem>()
+                        .eq(Problem::getId, id)
+                        .set(Problem::getStatus, problemStatusEnum.getValue())
+                        .set(Problem::getUpdateTime, new Date()));
+            }
+            case UNPUBLISHED -> {
+                // 2 判断题目是否已经发布
+                if (ProblemStatusEnum.UNPUBLISHED.getValue().equals(problem.getStatus())) {
+                    throw new BusinessException(ErrorCode.OPERATION_ERROR, "题目未发布");
+                }
+                return update(new LambdaUpdateWrapper<Problem>()
+                        .eq(Problem::getId, id)
+                        .set(Problem::getStatus, problemStatusEnum.getValue())
+                        .set(Problem::getUpdateTime, new Date()));
+            }
+        }
+
+        return false;
     }
 }

@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.sakura.oj.model.dto.judge.JudgeCaseAddRequest;
 import com.sakura.oj.model.dto.problem.ProblemQueryRequest;
 import com.sakura.oj.model.entity.Problem;
+import com.sakura.oj.model.enums.ProblemStatusEnum;
 import com.sakura.oj.model.vo.ProblemVO;
 
 import javax.servlet.http.HttpServletRequest;
@@ -69,4 +70,12 @@ public interface ProblemService extends IService<Problem> {
      */
     void updateProblemTagsAndCases(Long problemId, List<Long> tagIdList, List<JudgeCaseAddRequest> judgeCaseList);
 
+    /**
+     * 更新题目状态
+     *
+     * @param id                题目id
+     * @param problemStatusEnum 题目状态
+     * @return 是否成功
+     */
+    boolean updateProblemStatus(Long id, ProblemStatusEnum problemStatusEnum);
 }

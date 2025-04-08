@@ -17,6 +17,7 @@ import com.sakura.oj.model.dto.problem.ProblemUpdateRequest;
 import com.sakura.oj.model.entity.Problem;
 import com.sakura.oj.model.entity.ProblemJudgeCase;
 import com.sakura.oj.model.enums.DifficultyEnum;
+import com.sakura.oj.model.enums.ProblemStatusEnum;
 import com.sakura.oj.model.vo.LoginUserVO;
 import com.sakura.oj.model.vo.ProblemVO;
 import com.sakura.oj.service.ProblemJudgeCaseService;
@@ -93,12 +94,11 @@ public class ProblemController {
     /**
      * 删除题目
      *
-     * @param id      题目id，路径参数
-     * @param request 请求
+     * @param id 题目id，路径参数
      * @return {@link BaseResponse}<{@link Boolean}>
      */
     @PostMapping("/delete/{id}")
-    public BaseResponse<Boolean> deleteProblem(@PathVariable("id") Long id, HttpServletRequest request) {
+    public BaseResponse<Boolean> deleteProblem(@PathVariable("id") Long id) {
         if (id <= 0) {
             throw new BusinessException(ErrorCode.PARAMS_ERROR);
         }
@@ -112,6 +112,42 @@ public class ProblemController {
         }
         // 操作数据库
         boolean result = problemService.removeById(id);
+        ThrowUtils.throwIf(!result, ErrorCode.OPERATION_ERROR);
+        return ResultUtils.success(true);
+    }
+
+    /**
+     * 发布题目（仅管理员可用）
+     *
+     * @param id 题目id
+     * @return {@link BaseResponse}<{@link Boolean}>
+     */
+    @PostMapping("/publish/{id}")
+    @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
+    public BaseResponse<Boolean> publishProblem(@PathVariable("id") Long id) {
+        if (id <= 0) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR);
+        }
+
+        boolean result = problemService.updateProblemStatus(id, ProblemStatusEnum.PUBLISHED);
+        ThrowUtils.throwIf(!result, ErrorCode.OPERATION_ERROR);
+        return ResultUtils.success(true);
+    }
+
+    /**
+     * 取消发布（仅管理员可用）
+     *
+     * @param id 题目id
+     * @return {@link BaseResponse}<{@link Boolean}>
+     */
+    @PostMapping("/unpublish/{id}")
+    @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
+    public BaseResponse<Boolean> unpublishProblem(@PathVariable("id") Long id) {
+        if (id <= 0) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR);
+        }
+
+        boolean result = problemService.updateProblemStatus(id, ProblemStatusEnum.UNPUBLISHED);
         ThrowUtils.throwIf(!result, ErrorCode.OPERATION_ERROR);
         return ResultUtils.success(true);
     }

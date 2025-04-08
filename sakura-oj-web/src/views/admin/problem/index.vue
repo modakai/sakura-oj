@@ -59,8 +59,13 @@
           <a-button type="text" size="small" @click="editProblem(record)">
             编辑
           </a-button>
-          <a-button type="text" size="small" @click="publishProblem(record)">
-            发布
+          <a-button 
+            type="text" 
+            size="small" 
+            :status="record.status === 1 ? 'danger' : 'success'"
+            @click="publishProblem(record)"
+          >
+            {{ record.status === 1 ? '取消发布' : '发布' }}
           </a-button>
           <a-popconfirm
             content="确定要删除这个题目吗？"
@@ -80,7 +85,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { Message } from '@arco-design/web-vue'
-import { getProblemListPageApi, deleteProblemApi } from '@/api/problem/problem'
+import { getProblemListPageApi, deleteProblemApi, publishProblemApi, unpublishProblemApi } from '@/api/problem/problem'
 import dayjs from 'dayjs'
 
 const router = useRouter()
@@ -221,9 +226,24 @@ const editProblem = (record: API.Problem.Problem) => {
   router.push(`/admin/problem/edit/${record.id}`)
 }
 
-// 发布题目
-const publishProblem = (record: API.Problem.Problem) => {
-  console.log(record)
+// 发布/取消发布题目
+const publishProblem = async (record: API.Problem.Problem) => {
+  loading.value = true
+  try {
+    const api = record.status === 1 ? unpublishProblemApi : publishProblemApi
+    const res = await api(record.id)
+    if (res.code === 0 && res.data) {
+      Message.success(record.status === 1 ? '取消发布成功' : '发布成功')
+      loadProblemList()
+    } else {
+      Message.error(res.message || (record.status === 1 ? '取消发布失败' : '发布失败'))
+    }
+  } catch (error: any) {
+    console.error(record.status === 1 ? '取消发布失败' : '发布失败', error)
+    Message.error(error.message)
+  } finally {
+    loading.value = false
+  }
 }
 
 // 删除题目

@@ -1,4 +1,4 @@
-import { useGet, usePost } from '@/utils/request'
+import { useGet, usePost, useDelete } from '@/utils/request'
 
 /**
  * 创建题目
@@ -38,4 +38,22 @@ export const getProblemListPageApi = (params: API.Problem.ProblemQueryRequest) =
  */
 export const getProblemVoByIdApi = (id: number) => {
   return useGet<API.Problem.ProblemVO>(`/problem/get/vo/${id}`)
+}
+
+/**
+ * 发布题目
+ * @param id 题目ID
+ * @returns 
+ */
+export function publishProblemApi(id: number) {
+  return usePost<boolean>(`/problem/publish/${id}`)
+}
+
+/**
+ * 取消发布题目
+ * @param id 题目ID
+ * @returns 
+ */
+export function unpublishProblemApi(id: number) {
+  return usePost<boolean>(`/problem/unpublish/${id}`)
 } 
