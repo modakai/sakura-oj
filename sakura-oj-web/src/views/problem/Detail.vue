@@ -1,109 +1,171 @@
 <template>
-  <div class="problem-detail-container">
-    <a-card v-if="problem">
-      <template #title>
-        <div class="problem-header">
-          <h1>{{ problem.title }}</h1>
-          <div class="problem-tags">
-            <a-tag
-              v-for="tag in problem.tags"
-              :key="tag"
-              color="blue"
-              size="small"
-              style="margin-right: 6px"
-            >
-              {{ tag }}
-            </a-tag>
-          </div>
-          <div class="problem-meta">
-            <a-tag :color="difficultyColor">{{ difficultyText }}</a-tag>
-            <span class="stats">通过率: {{ acceptedRate }}</span>
-          </div>
-        </div>
-      </template>
+  <div class="problem-detail-layout">
+    <a-spin :loading="loading" tip="加载中..." style="width: 100%; height: 100%;">
+      <a-split
+        v-if="problem"
+        class="problem-split"
+        :style="{ height: splitHeight }"
+        min="300px"
+        max="0.75"
+        v-model:size="splitSize"
+      >
 
-      <a-tabs type="line">
-        <a-tab-pane key="problem" title="题目描述">
-          <!-- 题目描述 -->
-          <div v-html="problem.content"></div>
+        <template #first>
+          <div class="left-pane">
+            <a-tabs default-active-key="problem" type="line" class="problem-tabs">
+              <a-tab-pane key="problem">
+                <template #title><icon-file /> 题目描述</template>
+                <div class="tab-content">
+                  <div class="problem-header">
+                    <h1>{{ problem.id }}. {{ problem.title }}</h1>
+                    <div class="problem-meta">
+                      <a-tag :color="difficultyColor">{{ difficultyText }}</a-tag>
+                      <span class="stats">通过率: {{ acceptedRate }}</span>
+                      <!-- 可以添加点赞/收藏等 -->
+                    </div>
+                    <div class="problem-tags">
+                      <a-tag
+                        v-for="tag in problem.tagsList"
+                        :key="tag.id"
+                        color="blue"
+                        size="small"
+                      >
+                        {{ tag.name }}
+                      </a-tag>
+                    </div>
+                  </div>
+                  
+                  <a-divider margin="0" />
 
-          <!-- 例子 -->
-          <div class="case-container" v-if="problem.judgeCaseList && problem.judgeCaseList.length > 0">
-            <h3>示例</h3>
-            <div v-for="(caseItem, index) in problem.judgeCaseList" :key="index" class="case-item">
-              <h4>示例 {{ index + 1 }}</h4>
-              <div class="case-content">
-                <div>
-                  <strong>输入:</strong>
-                  <pre>{{ caseItem.input }}</pre>
+                  <div class="problem-description">
+                    <MarkdownViewer :value="problem.content" />
+                  </div>
+
+                  <div class="case-container" v-if="problem.judgeCaseList && problem.judgeCaseList.length > 0">
+                    <h3>示例</h3>
+                    <div v-for="(caseItem, index) in problem.judgeCaseList" :key="index" class="case-item">
+                      <h4>示例 {{ index + 1 }}</h4>
+                      <div class="case-content">
+                        <div class="case-input">
+                          <strong>输入:</strong>
+                          <pre>{{ caseItem.input }}</pre>
+                        </div>
+                        <div class="case-output">
+                          <strong>输出:</strong>
+                          <pre>{{ caseItem.output }}</pre>
+                        </div>
+                      </div>
+                      <!-- 可以添加复制按钮 -->
+                    </div>
+                  </div>
+                  
+                  <!-- 可以添加提示部分 -->
                 </div>
-                <div>
-                  <strong>输出:</strong>
-                  <pre>{{ caseItem.output }}</pre>
+              </a-tab-pane>
+
+              <a-tab-pane key="solutions">
+                 <template #title><icon-book /> 题解</template>
+                <div class="tab-content solutions-container">
+                  <p>该功能正在开发中...</p>
                 </div>
-              </div>
-            </div>
+              </a-tab-pane>
+              
+              <a-tab-pane key="submissions">
+                <template #title><icon-history /> 提交记录</template>
+                 <div class="tab-content submissions-container">
+                  <p>该功能正在开发中...</p>
+                </div>
+              </a-tab-pane>
+            </a-tabs>
           </div>
-        </a-tab-pane>
+        </template>
 
-        <a-tab-pane key="submit" title="提交代码">
-          <div class="code-editor-container">
-            <h3>代码编辑器</h3>
-            <div class="actions">
-              <a-select
-                v-model="language"
-                :options="languageOptions"
-                style="width: 150px"
-              />
-              <a-button type="primary" @click="handleSubmit">提交</a-button>
+        <template #second>
+          <div class="right-pane">
+            <CodeEditor
+              ref="codeEditorRef"
+              v-model="editorCode"
+              :language="selectedLanguage"
+              :height="editorHeight"
+              :options="{ minimap: { enabled: false } }" 
+              @language-change="handleLanguageChange"
+            />
+            <div class="editor-footer">
+              <a-button @click="runCode">
+                <template #icon><icon-play-arrow /></template>运行
+              </a-button>
+              <a-button type="primary" @click="submitCode">
+                 <template #icon><icon-check /></template>提交
+              </a-button>
             </div>
-            <div class="editor-placeholder">
-              代码编辑器区域 (集成实际编辑器组件)
+            <!-- 运行/提交结果显示区域 -->
+            <div class="result-area">
+              <p>运行/提交结果将显示在此处...</p>
             </div>
           </div>
-        </a-tab-pane>
-
-        <a-tab-pane key="solutions" title="题解">
-          <div class="solutions-container">
-            <p>该功能正在开发中...</p>
-          </div>
-        </a-tab-pane>
-      </a-tabs>
-    </a-card>
-    
-    <a-spin v-else size="large" />
+        </template>
+      </a-split>
+    </a-spin>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, computed } from 'vue'
+import { ref, computed, onMounted, nextTick, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { getProblemVoByIdApi } from '@/api/problem/problem'
+import CodeEditor from '@/components/CodeEditor.vue'
+import MarkdownViewer from '@/components/MarkdownViewer.vue'
+// import type { ProblemVO } from '@/api/problem/typing' // Remove or comment out this line
+import { 
+  IconDragDotVertical,
+  IconFile,
+  IconBook,
+  IconHistory,
+  IconPlayArrow,
+  IconCheck
+} from '@arco-design/web-vue/es/icon'
 
-// 路由
+// -------- 路由和状态 --------
 const route = useRoute()
 const problemId = computed(() => Number(route.params.id))
-
-// 题目数据
-const problem = ref<API.ProblemVO | null>(null)
+const problem = ref<API.ProblemVO | null>(null) // Use API.ProblemVO directly
 const loading = ref(true)
+const editorCode = ref('') // 编辑器中的代码
+const selectedLanguage = ref('Java') // 默认语言
+const codeEditorRef = ref<InstanceType<typeof CodeEditor> | null>(null)
 
-// 代码相关
-const language = ref('Java')
-const languageOptions = [
-  { label: 'Java', value: 'Java' },
-  { label: 'Golang', value: 'Golang' },
-  { label: 'Python3', value: 'Python3' },
-  { label: 'C++', value: 'C++' }
-]
+// -------- 布局相关 --------
+const splitSize = ref(0.5) // 分割面板比例
+const splitHeight = ref('100%') // 使用100%而非固定高度
+const editorHeight = ref(400) // 编辑器初始高度
+const appHeaderHeight = 60 // 应用全局导航栏高度，根据实际情况调整
 
-// 计算属性
+const calculateHeights = () => {
+  nextTick(() => {
+    // 动态计算编辑器高度
+    const rightPaneElement = document.querySelector('.right-pane')
+    if (rightPaneElement) {
+      const rightPanePaddingTop = parseFloat(getComputedStyle(rightPaneElement).paddingTop) || 0;
+      const rightPanePaddingBottom = parseFloat(getComputedStyle(rightPaneElement).paddingBottom) || 0;
+      const editorFooterElement = document.querySelector('.editor-footer')
+      const resultAreaElement = document.querySelector('.result-area')
+      const editorFooterHeight = editorFooterElement?.clientHeight || 60
+      const resultAreaHeight = resultAreaElement?.clientHeight || 100
+      const rightPaneHeight = rightPaneElement.clientHeight;
+      
+      const calculatedHeight = rightPaneHeight - rightPanePaddingTop - rightPanePaddingBottom - editorFooterHeight - resultAreaHeight - 10 // 减去一些边距
+      editorHeight.value = Math.max(200, calculatedHeight) // 最小高度200px
+    }
+  });
+}
+
+// -------- 计算属性 --------
 const difficultyColor = computed(() => {
   if (!problem.value) return 'blue'
   const map: Record<string, string> = {
-    'EASY': 'green',
-    'MEDIUM': 'orange',
-    'HARD': 'red'
+    EASY: 'green',
+    MEDIUM: 'orange',
+    HARD: 'red',
   }
   return map[problem.value.difficulty] || 'blue'
 })
@@ -111,51 +173,125 @@ const difficultyColor = computed(() => {
 const difficultyText = computed(() => {
   if (!problem.value) return ''
   const map: Record<string, string> = {
-    'EASY': '简单',
-    'MEDIUM': '中等',
-    'HARD': '困难'
+    EASY: '简单',
+    MEDIUM: '中等',
+    HARD: '困难',
   }
   return map[problem.value.difficulty] || problem.value.difficulty
 })
 
 const acceptedRate = computed(() => {
-  if (!problem.value) return '0%'
+  if (!problem.value || !problem.value.submitNum) return '0.0%'
   const { submitNum, acceptedNum } = problem.value
-  return submitNum > 0 
-    ? `${((acceptedNum / submitNum) * 100).toFixed(1)}%` 
-    : '0%'
+  return submitNum > 0
+    ? `${((acceptedNum / submitNum) * 100).toFixed(1)}%`
+    : '0.0%'
 })
 
-// 获取题目详情
+// -------- API 调用 --------
 const fetchProblemDetail = async () => {
   loading.value = true
   try {
     const res = await getProblemVoByIdApi(problemId.value)
-    if (res.data) {
+    if (res.code === 0 && res.data) {
       problem.value = res.data
+      // TODO: 根据用户上次提交记录或默认设置初始化 editorCode 和 selectedLanguage
+      editorCode.value = `// 使用 ${selectedLanguage.value} 解决题目: ${problem.value.title}`
+    } else {
+      console.error('获取题目详情失败:', res.message)
+      // 可以添加错误提示
     }
   } catch (error) {
-    console.error('获取题目详情失败:', error)
+    console.error('获取题目详情异常:', error)
+    // 可以添加错误提示
   } finally {
     loading.value = false
   }
 }
 
-// 提交代码
-const handleSubmit = () => {
-  // 实现代码提交逻辑
-  console.log('提交代码', language.value)
+// -------- 事件处理 --------
+const handleLanguageChange = (language: string) => {
+  selectedLanguage.value = language
+  // 可以在这里加载不同语言的模板代码
+  console.log('Language changed to:', language)
 }
 
-// 初始化
+const runCode = () => {
+  console.log('运行代码:', { language: selectedLanguage.value, code: editorCode.value })
+  // TODO: 调用运行代码 API
+}
+
+const submitCode = () => {
+  console.log('提交代码:', { language: selectedLanguage.value, code: editorCode.value })
+  // TODO: 调用提交代码 API
+}
+
+// -------- 生命周期钩子 --------
 onMounted(() => {
   fetchProblemDetail()
+  calculateHeights() // Initial calculation
+  window.addEventListener('resize', calculateHeights)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('resize', calculateHeights)
 })
 </script>
 
 <style scoped>
-.problem-detail-container {
-  padding: 20px;
+.problem-detail-layout {
+  height: 100%;  /* 修改为100%而不是固定高度 */
+  overflow: hidden;
+  background-color: var(--color-bg-1);
+}
+
+.problem-split {
+  height: 100%;  /* 修改为100%而不是固定高度 */
+  border: none; /* 移除默认边框 */
+  min-height: 760px;
+}
+
+:deep(.arco-split-trigger-vertical) {
+  height: auto;
+}
+
+.left-pane, .right-pane {
+  height: 100%;
+  overflow: hidden; /* 父级隐藏溢出 */
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-bg-1);
+}
+
+.left-pane {
+  padding: 0;
+}
+
+.right-pane {
+  padding: 12px 16px;
+}
+
+.problem-tabs {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--color-border-2); /* 分割线 */
+}
+
+.problem-tabs :deep(.arco-tabs-nav) {
+    padding: 0 16px;
+}
+
+.problem-tabs :deep(.arco-tabs-content) {
+  flex-grow: 1; /* 占据剩余空间 */
+  overflow: hidden; /* 父级隐藏 */
+  padding: 0; /* 移除内边距 */
+}
+
+.tab-content {
+  padding: 16px 20px;
+  height: 100%;
+  overflow-y: auto; /* 内部滚动 */
 }
 
 .problem-header {
@@ -163,71 +299,175 @@ onMounted(() => {
 }
 
 .problem-header h1 {
-  margin-bottom: 12px;
-}
-
-.problem-tags {
-  margin-bottom: 12px;
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: var(--color-text-1);
 }
 
 .problem-meta {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
+  margin-bottom: 12px;
 }
 
 .stats {
-  color: #666;
+  font-size: 13px;
+  color: var(--color-text-3);
+}
+
+.problem-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.problem-description {
+  padding: 12px 0;
+  line-height: 1.7;
+  color: var(--color-text-1);
+  font-size: 14px;
+}
+
+/* 确保v-html渲染的内容样式正确 */
+.problem-description :deep(p) {
+  margin-bottom: 1em;
+}
+
+.problem-description :deep(pre) {
+  background-color: var(--color-fill-2);
+  padding: 12px;
+  border-radius: 4px;
+  overflow-x: auto;
+  margin: 1em 0;
+  font-family: 'Fira Code', monospace;
+  font-size: 13px;
+}
+
+.problem-description :deep(code) {
+  font-family: 'Fira Code', monospace;
+  background-color: var(--color-fill-3);
+  padding: 0.2em 0.4em;
+  border-radius: 3px;
+  font-size: 0.9em;
+}
+
+.problem-description :deep(strong) {
+  font-weight: 600;
 }
 
 .case-container {
-  margin-top: 24px;
+  margin-top: 20px;
+}
+
+.case-container h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 12px;
+  color: var(--color-text-1);
 }
 
 .case-item {
   margin-bottom: 16px;
-  padding: 12px;
-  background-color: #f9f9f9;
+  background-color: var(--color-fill-1);
+  border: 1px solid var(--color-border);
   border-radius: 4px;
+  padding: 16px;
+}
+
+.case-item h4 {
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 8px;
+  color: var(--color-text-1);
 }
 
 .case-content {
-  font-family: monospace;
+  font-family: 'Fira Code', monospace;
+  font-size: 13px;
 }
 
-pre {
-  background-color: #f3f3f3;
-  padding: 8px;
+.case-input strong,
+.case-output strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--color-text-2);
+  font-weight: 500;
+}
+
+.case-content pre {
+  background-color: var(--color-fill-2);
+  padding: 10px;
   border-radius: 4px;
   overflow-x: auto;
+  margin: 0;
+  line-height: 1.5;
 }
 
-.code-editor-container {
-  margin-top: 16px;
-}
-
-.actions {
+.editor-footer {
+  padding: 10px 0;
   display: flex;
+  justify-content: flex-end;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 16px;
+  gap: 12px;
+  border-top: 1px solid var(--color-border);
+  margin-top: 8px;
 }
 
-.editor-placeholder {
-  height: 400px;
-  background-color: #f3f3f3;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.result-area {
+  margin-top: 10px;
+  padding: 12px;
+  background-color: var(--color-fill-1);
   border-radius: 4px;
-  font-style: italic;
-  color: #666;
+  min-height: 80px; /* 预留高度 */
+  color: var(--color-text-3);
+  font-size: 13px;
+  flex-shrink: 0; /* 防止结果区域被压缩 */
 }
 
-.solutions-container {
+.solutions-container,
+.submissions-container {
   min-height: 300px;
   display: flex;
   align-items: center;
   justify-content: center;
+  color: var(--color-text-3);
+}
+
+:deep(.arco-tabs-nav-type-line .arco-tabs-tab) {
+    margin: 0 16px;
+    padding: 10px 0;
+}
+
+:deep(.arco-tabs-nav-type-line .arco-tabs-tab-title) {
+  font-size: 14px;
+}
+
+:deep(.arco-tabs-content) {
+    padding-top: 0 !important;
+}
+
+:deep(.arco-tabs-pane) {
+  height: 100%;
+  overflow: hidden; /* 防止pane溢出 */
+}
+
+/* Webkit 浏览器滚动条样式 */
+.tab-content::-webkit-scrollbar {
+  width: 6px;
+}
+
+.tab-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.tab-content::-webkit-scrollbar-thumb {
+  background-color: var(--color-fill-4);
+  border-radius: 3px;
+}
+
+.tab-content::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-text-4);
 }
 </style> 
