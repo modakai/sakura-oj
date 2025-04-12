@@ -1,45 +1,52 @@
 <template>
-  <div class="code-editor-wrapper">
+  <div class="code-editor-wrapper google-style">
     <div class="code-editor-header" v-if="showHeader">
       <div class="code-editor-language">
-        <a-select v-model="currentLanguage" :style="{ width: '120px' }">
-          <a-option v-for="lang in languages" :key="lang.value" :value="lang.value">
-            {{ lang.label }}
-          </a-option>
-        </a-select>
+        <a-select 
+          v-model="currentLanguage" 
+          :options="editorStore.supportedLanguages" 
+          :style="{ width: '120px' }"
+          @change="handleLanguageChange"
+          placeholder="选择语言"
+          size="small"
+          class="language-select"
+        />
       </div>
       
       <div class="code-editor-actions">
-        <a-space>
-          <a-select v-model="currentTheme" :style="{ width: '120px' }">
-            <a-option v-for="theme in themes" :key="theme.value" :value="theme.value">
-              {{ theme.label }}
-            </a-option>
+        <a-space size="mini">
+          <a-select v-model="currentTheme" :options="themes" :style="{ width: '95px' }" placeholder="主题" size="small">
+            <template #prefix><icon-skin /></template>
           </a-select>
-          <a-tooltip content="格式化代码">
+          <a-tooltip content="格式化">
             <a-button type="text" size="small" @click="formatCode">
-              <icon-format-horizontal />
+              <icon-code />
             </a-button>
           </a-tooltip>
-          <a-tooltip :content="readOnly ? '只读模式' : '编辑模式'">
+          <a-tooltip :content="readOnly ? '只读' : '编辑'">
             <a-button type="text" size="small" @click="toggleReadOnly">
               <icon-eye v-if="readOnly" />
               <icon-edit v-else />
             </a-button>
           </a-tooltip>
-          <a-tooltip content="复制代码">
+          <a-tooltip content="复制">
             <a-button type="text" size="small" @click="copyCode">
               <icon-copy />
+            </a-button>
+          </a-tooltip>
+          <a-tooltip content="重置">
+            <a-button type="text" size="small" @click="resetCode">
+              <icon-refresh />
             </a-button>
           </a-tooltip>
         </a-space>
       </div>
     </div>
     
-    <div class="code-editor-content" :style="{ height: `${height}px` }">
+    <div class="code-editor-content" :style="{ height: `${height}px` }" ref="editorContentRef">
       <MonacoEditor
         v-model="code"
-        :language="currentLanguage"
+        :language="currentLanguage" 
         :theme="monacoTheme"
         :readOnly="readOnly"
         :options="editorOptions"
@@ -51,47 +58,33 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import MonacoEditor from './MonacoEditor.vue'
-import type * as Monaco from 'monaco-editor'
+import * as Monaco from 'monaco-editor'
 import { Message } from '@arco-design/web-vue'
+import { useEditorStore } from '@/stores/editor'
+import { 
+  IconSkin,
+  IconCode,
+  IconEye,
+  IconEdit,
+  IconCopy,
+  IconRefresh
+} from '@arco-design/web-vue/es/icon'
 
-interface LanguageOption {
-  label: string
-  value: string
-}
+// -------- Store --------
+const editorStore = useEditorStore()
 
 interface ThemeOption {
   label: string
   value: 'vs' | 'vs-dark' | 'hc-black' | 'hc-light'
 }
 
-// 预定义的语言选项
-const languages: LanguageOption[] = [
-  { label: 'JavaScript', value: 'javascript' },
-  { label: 'TypeScript', value: 'typescript' },
-  { label: 'Python', value: 'python' },
-  { label: 'Java', value: 'java' },
-  { label: 'C++', value: 'cpp' },
-  { label: 'C#', value: 'csharp' },
-  { label: 'Go', value: 'go' },
-  { label: 'Rust', value: 'rust' },
-  { label: 'Ruby', value: 'ruby' },
-  { label: 'PHP', value: 'php' },
-  { label: 'SQL', value: 'sql' },
-  { label: 'Shell', value: 'shell' },
-  { label: 'Markdown', value: 'markdown' }
-]
-
-// 预定义的主题选项
-const themes: ThemeOption[] = [
-  { label: '浅色', value: 'vs' },
-  { label: '深色', value: 'vs-dark' }
-]
-
+// -------- Props --------
 interface Props {
   modelValue: string // v-model值
-  language?: string // 初始语言
+  initialCode?: string // 初始默认代码，用于重置
+  language?: string // 外部传入的语言，优先级高于store
   theme?: 'vs' | 'vs-dark' | 'hc-black' | 'hc-light' // 初始主题
   height?: number // 编辑器高度
   readOnly?: boolean // 是否只读
@@ -101,44 +94,67 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: '',
-  language: 'javascript',
-  theme: 'vs-dark',
+  initialCode: '',
+  language: undefined,
+  theme: 'vs', // 默认浅色主题
   height: 400,
   readOnly: false,
   showHeader: true,
   options: () => ({})
 })
 
-const emit = defineEmits<{
+// -------- Emits --------
+type CodeEditorEmits = {
   (e: 'update:modelValue', value: string): void
   (e: 'change', value: string): void
   (e: 'language-change', language: string): void
-}>()
+}
+const emit = defineEmits<CodeEditorEmits>()
 
-// 内部状态
+// -------- State --------
 const code = ref(props.modelValue)
-const currentLanguage = ref(props.language)
+const currentLanguage = ref(props.language?.toLowerCase() || editorStore.selectedLanguage)
 const currentTheme = ref<'vs' | 'vs-dark' | 'hc-black' | 'hc-light'>(props.theme)
 const readOnly = ref(props.readOnly)
 const editorInstance = ref<Monaco.editor.IStandaloneCodeEditor | null>(null)
+const editorContentRef = ref<HTMLElement | null>(null)
 
-// 编辑器主题计算属性
-const monacoTheme = computed(() => {
-  return currentTheme.value as 'vs' | 'vs-dark' | 'hc-black' | 'hc-light'
-})
+// -------- Themes --------
+const themes: ThemeOption[] = [
+  { label: '浅色', value: 'vs' },
+  { label: '深色', value: 'vs-dark' }
+]
 
-// 编辑器选项
-const editorOptions = computed(() => ({
-  fontSize: 14,
-  minimap: { enabled: true },
-  lineNumbers: 'on' as 'on' | 'off' | 'relative' | ((lineNumber: number) => string),
+// -------- Computed Properties --------
+const monacoTheme = computed(() => currentTheme.value)
+
+const editorOptions = computed<Monaco.editor.IStandaloneEditorConstructionOptions>(() => ({
+  fontSize: 13,
+  fontFamily: '"SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace',
+  minimap: { enabled: false }, // 默认关闭 minimap
+  lineNumbers: 'on',
   scrollBeyondLastLine: false,
-  wordWrap: 'on' as 'on' | 'off' | 'wordWrapColumn' | 'bounded',
-  automaticLayout: true,
-  ...props.options
+  wordWrap: 'off',
+  automaticLayout: true, // 自动布局
+  glyphMargin: false,
+  folding: true,
+  lightbulb: {
+    enabled: Monaco.editor.ShowLightbulbIconMode.Off
+  },
+  overviewRulerBorder: false, // 隐藏滚动条边框
+  scrollbar: {
+    verticalScrollbarSize: 8,
+    horizontalScrollbarSize: 8,
+  },
+  renderLineHighlight: 'gutter',
+  renderWhitespace: 'none',
+  cursorSmoothCaretAnimation: 'on',
+  cursorBlinking: 'smooth',
+  bracketPairColorization: { enabled: true },
+  ...props.options,
 }))
 
-// 监听props变化
+// -------- Watchers --------
 watch(() => props.modelValue, (newValue) => {
   if (newValue !== code.value) {
     code.value = newValue
@@ -146,8 +162,10 @@ watch(() => props.modelValue, (newValue) => {
 })
 
 watch(() => props.language, (newValue) => {
-  currentLanguage.value = newValue
-})
+  if (newValue && newValue.toLowerCase() !== currentLanguage.value) {
+    currentLanguage.value = newValue.toLowerCase()
+  }
+}, { immediate: true })
 
 watch(() => props.theme, (newValue) => {
   currentTheme.value = newValue
@@ -157,26 +175,35 @@ watch(() => props.readOnly, (newValue) => {
   readOnly.value = newValue
 })
 
-// 监听内部状态变化
 watch(code, (newValue) => {
   emit('update:modelValue', newValue)
 })
 
-watch(currentLanguage, (newValue) => {
-  emit('language-change', newValue)
-})
+// -------- Watch editor store selectedLanguage --------
+watch(() => editorStore.selectedLanguage, (newValue) => {
+  if (newValue && newValue !== currentLanguage.value) {
+    currentLanguage.value = newValue;
+  }
+}, { immediate: true });
 
-// 处理编辑器挂载
+// -------- Event Handlers --------
 const handleEditorMounted = (editor: Monaco.editor.IStandaloneCodeEditor) => {
   editorInstance.value = editor
+  // 设置 Google 风格的主题
+  applyGoogleTheme(editor)
 }
 
-// 处理内容变化
 const handleChange = (value: string) => {
   emit('change', value)
 }
 
-// 格式化代码
+const handleLanguageChange = (value: string) => {
+  currentLanguage.value = value.toLowerCase()
+  editorStore.setSelectedLanguage(value.toLowerCase())
+  emit('language-change', value.toLowerCase())
+}
+
+// -------- Actions --------
 const formatCode = () => {
   if (editorInstance.value) {
     editorInstance.value.getAction('editor.action.formatDocument')?.run()
@@ -184,7 +211,6 @@ const formatCode = () => {
   }
 }
 
-// 切换只读模式
 const toggleReadOnly = () => {
   readOnly.value = !readOnly.value
   if (editorInstance.value) {
@@ -192,7 +218,6 @@ const toggleReadOnly = () => {
   }
 }
 
-// 复制代码
 const copyCode = async () => {
   try {
     await navigator.clipboard.writeText(code.value)
@@ -203,35 +228,131 @@ const copyCode = async () => {
   }
 }
 
-// 暴露公共方法
+const resetCode = () => {
+  code.value = '' // 恢复到初始代码
+}
+
+// -------- Google Theme (Approximation) --------
+const applyGoogleTheme = (editor: Monaco.editor.IStandaloneCodeEditor): void => {
+  Monaco.editor.defineTheme('google-light', {
+    base: 'vs', // 基于浅色主题
+    inherit: true,
+    rules: [
+      { token: 'comment', foreground: '008000' }, // 绿色注释
+      { token: 'keyword', foreground: '0000ff' }, // 蓝色关键字
+      { token: 'string', foreground: 'a31515' }, // 暗红色字符串
+      { token: 'number', foreground: '098658' }, // 深绿色数字
+      { token: 'type', foreground: '267f99' }, // 蓝绿色类型
+      { token: 'identifier', foreground: '000000' }, // 黑色标识符
+      { token: 'delimiter', foreground: '000000' }, // 黑色分隔符
+      // ... 可以根据需要添加更多规则
+    ],
+    colors: {
+      'editor.foreground': '#202124', // 主要文字颜色
+      'editor.background': '#ffffff', // 背景色
+      'editorCursor.foreground': '#1a73e8', // 光标颜色 (Google 蓝色)
+      'editor.lineHighlightBackground': '#f1f3f4', // 当前行高亮
+      'editorLineNumber.foreground': '#5f6368', // 行号颜色
+      'editorLineNumber.activeForeground': '#1a73e8', // 当前行号颜色
+      'editor.selectionBackground': '#d2e3fc', // 选中区域背景
+      'editorWhitespace.foreground': '#cccccc', // 空格颜色
+      'editorIndentGuide.background': '#e0e0e0', // 缩进线
+      'editorIndentGuide.activeBackground': '#c0c0c0',
+      // ... 其他颜色配置
+    },
+  });
+  // 默认使用浅色主题
+  currentTheme.value = 'vs' // 设置默认值，或者可以根据系统主题选择
+  // Monaco.editor.setTheme('google-light') // 暂时不默认设置，允许用户选择
+}
+
+// -------- Lifecycle --------
+onMounted(() => {
+  // 如果外部没有传入 language prop，则使用 store 中的语言
+  if (!props.language) {
+    currentLanguage.value = editorStore.selectedLanguage
+  }
+});
+
+// -------- Expose --------
 defineExpose({
   formatCode,
-  getEditor: () => editorInstance.value,
-  getValue: () => code.value,
-  setValue: (value: string) => {
+  getEditor: (): Monaco.editor.IStandaloneCodeEditor | null => editorInstance.value,
+  getValue: (): string => code.value,
+  setValue: (value: string): void => {
     code.value = value
-  }
+  },
+  resetCode,
 })
 </script>
 
 <style scoped>
-.code-editor-wrapper {
-  border: 1px solid var(--color-border, #e5e6eb);
-  border-radius: 4px;
+.code-editor-wrapper.google-style {
+  border: 1px solid #dadce0; /* Google 风格边框 */
+  border-radius: 8px;
   overflow: hidden;
-  background-color: var(--color-bg-2, #fff);
+  background-color: #ffffff; /* 白色背景 */
+  box-shadow: 0 1px 2px 0 rgba(60, 64, 67, .3), 0 1px 3px 1px rgba(60, 64, 67, .15);
+  transition: box-shadow .3s ease-in-out;
+}
+
+.code-editor-wrapper.google-style:focus-within {
+   box-shadow: 0 1px 3px 0 rgba(60, 64, 67, .3), 0 4px 8px 3px rgba(60, 64, 67, .15);
 }
 
 .code-editor-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--color-border, #e5e6eb);
-  background-color: var(--color-bg-2, #fff);
+  padding: 6px 12px;
+  border-bottom: 1px solid #e8eaed; /* 浅灰色分割线 */
+  background-color: #f8f9fa; /* 头部浅灰色背景 */
+  min-height: 36px;
+}
+
+.code-editor-language .language-select {
+  font-size: 13px;
+}
+
+.code-editor-actions .arco-space {
+  align-items: center;
+}
+
+.code-editor-actions .arco-btn-text {
+  color: #5f6368; /* Google 图标颜色 */
+  font-size: 16px; /* 增大图标按钮大小 */
+}
+
+.code-editor-actions .arco-btn-text:hover {
+  background-color: rgba(60, 64, 67, .08);
+}
+
+.code-editor-actions .arco-select {
+  font-size: 13px;
 }
 
 .code-editor-content {
   width: 100%;
+  /* MonacoEditor 会自动处理高度和滚动 */
+}
+
+/* 微调 Select 样式 */
+:deep(.arco-select-view) {
+  padding: 0 8px;
+}
+
+:deep(.arco-select-view-value) {
+  color: #1a73e8;
+  font-weight: 500;
+}
+
+:deep(.arco-select-dropdown-option-selected) {
+  color: #1a73e8;
+  font-weight: 500;
+  background-color: #e8f0fe;
+}
+
+:deep(.arco-select-dropdown-option:hover) {
+  background-color: #f1f3f4;
 }
 </style> 

@@ -112,12 +112,12 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, nextTick, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
+import { useEditorStore } from '@/stores/editor.ts'
 import { getProblemVoByIdApi } from '@/api/problem/problem'
 import CodeEditor from '@/components/CodeEditor.vue'
 import MarkdownViewer from '@/components/MarkdownViewer.vue'
 // import type { ProblemVO } from '@/api/problem/typing' // Remove or comment out this line
 import { 
-  IconDragDotVertical,
   IconFile,
   IconBook,
   IconHistory,
@@ -125,13 +125,15 @@ import {
   IconCheck
 } from '@arco-design/web-vue/es/icon'
 
+
 // -------- 路由和状态 --------
 const route = useRoute()
 const problemId = computed(() => Number(route.params.id))
 const problem = ref<API.ProblemVO | null>(null) // Use API.ProblemVO directly
 const loading = ref(true)
 const editorCode = ref('') // 编辑器中的代码
-const selectedLanguage = ref('Java') // 默认语言
+const editorStore = useEditorStore()
+const selectedLanguage = ref(editorStore.selectedLanguage) // 使用存储的语言
 const codeEditorRef = ref<InstanceType<typeof CodeEditor> | null>(null)
 
 // -------- 布局相关 --------
@@ -196,7 +198,7 @@ const fetchProblemDetail = async () => {
     if (res.code === 0 && res.data) {
       problem.value = res.data
       // TODO: 根据用户上次提交记录或默认设置初始化 editorCode 和 selectedLanguage
-      editorCode.value = `// 使用 ${selectedLanguage.value} 解决题目: ${problem.value.title}`
+      editorCode.value = ``
     } else {
       console.error('获取题目详情失败:', res.message)
       // 可以添加错误提示
