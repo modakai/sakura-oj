@@ -10,10 +10,10 @@ import lombok.Getter;
 @Getter
 public enum ProblemSubmitLanguageEnum {
 
-    JAVA("Java", "java"),
-    GOLANG("Golang", "go"),
-    CPP("C++", "cpp"),
-    PYTHON3("Python3", "python");
+    JAVA("java", "Java"),
+    GOLANG("go", "Golang"),
+    CPP("cpp", "C++"),
+    PYTHON3("python", "Python3");
 
     final String value;
     final String text;

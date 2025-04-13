@@ -24,7 +24,7 @@ interface Props {
   value: string
   onChange: (v: string) => void
 }
-const props = withDefaults(defineProps<Props>(), {
+withDefaults(defineProps<Props>(), {
   value: '',
   onChange: () => {}
 })

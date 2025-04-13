@@ -29,7 +29,7 @@ import javax.annotation.Resource;
  *
  * @author sakura
  */
-@RequestMapping("problem/submit")
+@RequestMapping("problem")
 @RestController
 public class ProblemSubmitController {
 
@@ -42,7 +42,7 @@ public class ProblemSubmitController {
      * @param form {@link ProblemSubmitRequest}
      * @return 提交记录id
      */
-    @PostMapping("/")
+    @PostMapping("submit")
     public BaseResponse<Long> doProblemSubmit(@RequestBody ProblemSubmitRequest form) {
         LoginUserVO loginUser = UserHolder.getUser();
         Long userId = loginUser.getId();
@@ -50,12 +50,12 @@ public class ProblemSubmitController {
     }
 
     /**
-     * 分页获取题目列表（仅管理员可用）
+     * 分页获取提交列表（仅管理员可用）
      *
      * @param problemQueryRequest {@link ProblemQueryRequest}
      * @return {@link BaseResponse}<{@link Page<ProblemSubmit>}>
      */
-    @PostMapping("/list/page")
+    @PostMapping("submit/list/page")
     @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
     public BaseResponse<Page<ProblemSubmitVo>> listProblemByPage(@RequestBody SubmitQueryRequest problemQueryRequest) {
         long current = problemQueryRequest.getCurrent();
@@ -73,7 +73,7 @@ public class ProblemSubmitController {
      * @param submitQueryRequest {@link SubmitQueryRequest}
      * @return {@link BaseResponse}<{@link Page<SubmitVo>}>
      */
-    @PostMapping("my/list/page")
+    @PostMapping("submit/my/list/page")
     public BaseResponse<Page<SubmitVo>> listProblemVOByPage(@RequestBody @Validated SubmitQueryRequest submitQueryRequest) {
         long current = submitQueryRequest.getCurrent();
         long size = submitQueryRequest.getPageSize();

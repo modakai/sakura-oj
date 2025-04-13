@@ -1,0 +1,18 @@
+import { usePost } from '@/utils/request'
+
+/**
+ * 提交题目
+ * @param params - 提交数据
+ */
+export const problemSubmitApi = (params: API.Problem.ProblemSubmitRequest) => {
+  return usePost<number, API.Problem.ProblemSubmitRequest>('/problem/submit', params)
+}
+
+
+/**
+ * 分页获取题目提交记录列表（用户端）
+ * @param params - 查询参数
+ */
+export const getSubmitListPageVoApi = (params: API.Problem.SubmitQueryRequest) => {
+  return usePost<API.Problem.SubmitVoPage, API.Problem.SubmitQueryRequest>('/problem/submit/my/list/page', params)
+} 

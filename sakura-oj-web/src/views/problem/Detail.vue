@@ -91,7 +91,7 @@
               @language-change="handleLanguageChange"
             />
             <div class="editor-footer">
-              <a-button @click="runCode">
+              <a-button @click="runCode" aria-disabled="true">
                 <template #icon><icon-play-arrow /></template>运行
               </a-button>
               <a-button type="primary" @click="submitCode">
@@ -124,6 +124,8 @@ import {
   IconPlayArrow,
   IconCheck
 } from '@arco-design/web-vue/es/icon'
+import { problemSubmitApi } from '@/api/problem/submit'
+import { Message } from '@arco-design/web-vue'
 
 
 // -------- 路由和状态 --------
@@ -140,7 +142,6 @@ const codeEditorRef = ref<InstanceType<typeof CodeEditor> | null>(null)
 const splitSize = ref(0.5) // 分割面板比例
 const splitHeight = ref('100%') // 使用100%而非固定高度
 const editorHeight = ref(400) // 编辑器初始高度
-const appHeaderHeight = 60 // 应用全局导航栏高度，根据实际情况调整
 
 const calculateHeights = () => {
   nextTick(() => {
@@ -203,9 +204,9 @@ const fetchProblemDetail = async () => {
       console.error('获取题目详情失败:', res.message)
       // 可以添加错误提示
     }
-  } catch (error) {
+  } catch (error: any) {
     console.error('获取题目详情异常:', error)
-    // 可以添加错误提示
+    Message.error(error.message || '获取题目详情异常')
   } finally {
     loading.value = false
   }
@@ -223,9 +224,16 @@ const runCode = () => {
   // TODO: 调用运行代码 API
 }
 
-const submitCode = () => {
+const submitCode = async () => {
   console.log('提交代码:', { language: selectedLanguage.value, code: editorCode.value })
-  // TODO: 调用提交代码 API
+  try {
+    // 提交代码
+    await problemSubmitApi({language: selectedLanguage.value, code: editorCode.value, problemId: problemId.value} as API.Problem.ProblemSubmitRequest)
+
+    // 后端利用异步进行判题，所以需要让运行结果进行loading 等待后端异步判题完成
+  } catch (error: any) {
+    Message.error(error.message || "提交失败")
+  }
 }
 
 // -------- 生命周期钩子 --------

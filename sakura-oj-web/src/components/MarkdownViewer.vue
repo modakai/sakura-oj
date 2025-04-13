@@ -8,8 +8,8 @@
 import gfm from '@bytemd/plugin-gfm'
 import highlight from '@bytemd/plugin-highlight' 
 import math from '@bytemd/plugin-math'
-import type { Editor, Viewer } from '@bytemd/vue-next'
-import { Viewer as BytemdViewer } from '@bytemd/vue-next'
+// import type { Editor, Viewer } from '@bytemd/vue-next'
+// import { Viewer as BytemdViewer } from '@bytemd/vue-next'
 import { withDefaults, defineProps } from 'vue'
 import 'bytemd/dist/index.css'
 import 'highlight.js/styles/github.css'
@@ -27,7 +27,7 @@ interface Props {
   value: string
 }
 
-const props = withDefaults(defineProps<Props>(), {
+withDefaults(defineProps<Props>(), {
   value: ''
 })
 </script>

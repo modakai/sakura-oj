@@ -158,8 +158,6 @@ const pagination = reactive({
 })
 
 // 表单相关
-const modalVisible = ref(false)
-const modalTitle = ref('')
 const formRef = ref<FormInstance>()
 const formData = reactive<API.ProblemAddRequest>({
   title: '',

@@ -208,6 +208,62 @@ declare namespace API {
       maxLimit: number;
       countId: string;
     }
+
+    // 题目提交记录
+    interface ProblemSubmit {
+      id: number
+      problemId: number
+      userId: number
+      status: number
+      language: string
+      code: string
+      judgeInfo: string
+      createTime: string;
+      updateTime: string;
+    }
+
+    interface JudgeInfo {
+      time: number
+      memory: number
+      message: string
+    }
+
+    interface SubmitVo {
+      id: number
+      problemId: number
+      status: number
+      language: string
+      code: string
+      judgeInfo: JudgeInfo
+    }
+
+    interface SubmitVoPage {
+      records: SubmitVo[];
+      total: number;
+      size: number;
+      current: number;
+      orders: OrderItem[];
+      optimizeCountSql: boolean;
+      searchCount: boolean;
+      optimizeJoinOfCountSql: boolean;
+      maxLimit: number;
+      countId: string;
+    }
+
+    // 题目提交请求
+    interface ProblemSubmitRequest {
+      problemId: number
+      code: string
+      language: string
+    }
+
+    // 题目提交查请求
+    interface SubmitQueryRequest {
+      id?: number
+      problemId: number
+      status?: number
+      language?: string
+    }
   }
 
   // 为了向后兼容，保留原有的类型引用方式
@@ -221,4 +277,5 @@ declare namespace API {
   interface ProblemVO extends Problem.ProblemVO {}
   interface ProblemPage extends Problem.ProblemPage {}
   interface ProblemVOPage extends Problem.ProblemVOPage {}
+  interface ProblemSubmitRequest extends Problem.ProblemSubmitRequest {} 
 }
