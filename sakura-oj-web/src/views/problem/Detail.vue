@@ -91,16 +91,22 @@
               @language-change="handleLanguageChange"
             />
             <div class="editor-footer">
-              <a-button @click="runCode" aria-disabled="true">
+              <a-button @click="runCode" disabled>
                 <template #icon><icon-play-arrow /></template>运行
               </a-button>
-              <a-button type="primary" @click="submitCode">
+              <a-button type="primary" @click="submitCode" :loading="submitting" :disabled="submitting">
                  <template #icon><icon-check /></template>提交
               </a-button>
             </div>
             <!-- 运行/提交结果显示区域 -->
             <div class="result-area">
-              <p>运行/提交结果将显示在此处...</p>
+              <a-spin :loading="judging">
+                <!-- <template #icon><icon-loading /></template> -->
+                <template #element>
+                  <p v-if="judgingMessage">{{ judgingMessage }}</p>
+                  <p v-else>{{ judging ? '正在判题中...' : '提交代码后，结果将显示在此处...' }}</p>
+                </template>
+              </a-spin>
             </div>
           </div>
         </template>
@@ -122,7 +128,8 @@ import {
   IconBook,
   IconHistory,
   IconPlayArrow,
-  IconCheck
+  IconCheck,
+  IconLoading
 } from '@arco-design/web-vue/es/icon'
 import { problemSubmitApi } from '@/api/problem/submit'
 import { Message } from '@arco-design/web-vue'
@@ -137,6 +144,10 @@ const editorCode = ref('') // 编辑器中的代码
 const editorStore = useEditorStore()
 const selectedLanguage = ref(editorStore.selectedLanguage) // 使用存储的语言
 const codeEditorRef = ref<InstanceType<typeof CodeEditor> | null>(null)
+const submitting = ref(false) // 是否正在提交代码
+const judging = ref(false) // 是否正在判题
+const judgingMessage = ref() // 判题提示信息
+let submitTimer: number | null = null // 防抖定时器
 
 // -------- 布局相关 --------
 const splitSize = ref(0.5) // 分割面板比例
@@ -219,21 +230,58 @@ const handleLanguageChange = (language: string) => {
   console.log('Language changed to:', language)
 }
 
-const runCode = () => {
-  console.log('运行代码:', { language: selectedLanguage.value, code: editorCode.value })
-  // TODO: 调用运行代码 API
+// 添加防抖功能
+const debounce = (fn: Function, delay: number) => {
+  return (...args: any[]) => {
+    if (submitTimer) clearTimeout(submitTimer)
+    submitTimer = window.setTimeout(() => {
+      fn(...args)
+    }, delay)
+  }
 }
 
-const submitCode = async () => {
-  console.log('提交代码:', { language: selectedLanguage.value, code: editorCode.value })
+// 提交代码实现
+const submitCode = debounce(async () => {
+  if (submitting.value) return // 防止重复提交
+  
+  submitting.value = true
+  judging.value = true
+  judgingMessage.value = '正在提交代码...'
+  
   try {
     // 提交代码
-    await problemSubmitApi({language: selectedLanguage.value, code: editorCode.value, problemId: problemId.value} as API.Problem.ProblemSubmitRequest)
-
-    // 后端利用异步进行判题，所以需要让运行结果进行loading 等待后端异步判题完成
+    const res = await problemSubmitApi({
+      language: selectedLanguage.value, 
+      code: editorCode.value, 
+      problemId: problemId.value
+    } as API.Problem.ProblemSubmitRequest)
+    
+    judgingMessage.value = '代码已提交，正在判题中...'
+    
+    // 当前提交记录的id
+    const submitId = res.data
+    
+    // 这里可以添加轮询判题结果的逻辑，或等待后端推送结果
+    // TODO: 实现轮询或WebSocket接收判题结果
+    
+    Message.success('提交成功')
   } catch (error: any) {
+    judging.value = false
     Message.error(error.message || "提交失败")
+  } finally {
+    submitting.value = false
+    // 注意：judging状态需要等到真正获取到判题结果后才能设为false
+    // 这里暂时模拟2秒后结束判题
+    setTimeout(() => {
+      judging.value = false
+      judgingMessage.value = ''
+    }, 2000)
   }
+}, 500) // 500ms防抖
+
+const runCode = () => {
+  // 功能暂未实现，按钮已禁用
+  console.log('运行代码功能待实现')
 }
 
 // -------- 生命周期钩子 --------
@@ -434,6 +482,9 @@ onUnmounted(() => {
   color: var(--color-text-3);
   font-size: 13px;
   flex-shrink: 0; /* 防止结果区域被压缩 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .solutions-container,
