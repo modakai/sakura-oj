@@ -278,7 +278,7 @@ onUnmounted(() => {
 
 <style scoped>
 .problem-detail-layout {
-  height: 100%;  /* 修改为100%而不是固定高度 */
+  height: 768px;  /* 修改为100%而不是固定高度 */
   overflow: hidden;
   background-color: var(--color-bg-1);
 }
@@ -322,14 +322,14 @@ onUnmounted(() => {
 
 .problem-tabs :deep(.arco-tabs-content) {
   flex-grow: 1; /* 占据剩余空间 */
-  overflow: hidden; /* 父级隐藏 */
+  overflow: auto; /* 父级隐藏 */
   padding: 0; /* 移除内边距 */
 }
 
 .tab-content {
   padding: 16px 20px;
   height: 100%;
-  overflow-y: auto; /* 内部滚动 */
+  overflow-y: hidden; /* 内部滚动 */
 }
 
 .problem-header {
