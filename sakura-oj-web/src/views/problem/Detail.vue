@@ -40,26 +40,6 @@
                   <div class="problem-description">
                     <MarkdownViewer :value="problem.content" />
                   </div>
-
-                  <div class="case-container" v-if="problem.judgeCaseList && problem.judgeCaseList.length > 0">
-                    <h3>示例</h3>
-                    <div v-for="(caseItem, index) in problem.judgeCaseList" :key="index" class="case-item">
-                      <h4>示例 {{ index + 1 }}</h4>
-                      <div class="case-content">
-                        <div class="case-input">
-                          <strong>输入:</strong>
-                          <pre>{{ caseItem.input }}</pre>
-                        </div>
-                        <div class="case-output">
-                          <strong>输出:</strong>
-                          <pre>{{ caseItem.output }}</pre>
-                        </div>
-                      </div>
-                      <!-- 可以添加复制按钮 -->
-                    </div>
-                  </div>
-                  
-                  <!-- 可以添加提示部分 -->
                 </div>
               </a-tab-pane>
 
