@@ -100,4 +100,5 @@ auth:
   # 需要拦截的路径
   includePath:
     - /**
-
+codesandbox:
+  type: example

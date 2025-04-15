@@ -7,6 +7,8 @@ import com.sakura.oj.common.ErrorCode;
 import com.sakura.oj.common.ResultUtils;
 import com.sakura.oj.constant.UserConstant;
 import com.sakura.oj.exception.ThrowUtils;
+import com.sakura.oj.judge.JudgeService;
+import com.sakura.oj.judge.model.JudgeResponse;
 import com.sakura.oj.model.dto.problem.ProblemQueryRequest;
 import com.sakura.oj.model.dto.problem.ProblemSubmitRequest;
 import com.sakura.oj.model.dto.submit.SubmitQueryRequest;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
+import java.util.List;
 
 /**
  * 题目提交接口
@@ -35,6 +38,8 @@ public class ProblemSubmitController {
 
     @Resource
     private ProblemSubmitService problemSubmitService;
+    @Resource
+    private JudgeService judgeService;
 
     /**
      * 提交题目
@@ -46,7 +51,9 @@ public class ProblemSubmitController {
     public BaseResponse<Long> doProblemSubmit(@RequestBody ProblemSubmitRequest form) {
         LoginUserVO loginUser = UserHolder.getUser();
         Long userId = loginUser.getId();
-        return ResultUtils.success(problemSubmitService.doProblemSubmit(userId, form));
+        Long submitId = problemSubmitService.doProblemSubmit(userId, form);
+        List<JudgeResponse> judge = judgeService.judge(submitId);
+        return ResultUtils.success(submitId);
     }
 
     /**

@@ -1,6 +1,7 @@
 package com.sakura.oj.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sakura.oj.common.ErrorCode;
 import com.sakura.oj.exception.BusinessException;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+import java.util.HashMap;
 import java.util.List;
 
 /**
@@ -39,5 +41,26 @@ public class ProblemJudgeCaseServiceImpl extends ServiceImpl<ProblemJudgeCaseMap
             log.error("judge case saveBatch error", e);
             throw new BusinessException(ErrorCode.OPERATION_ERROR, "保存用例失败");
         }
+    }
+
+    @Override
+    public HashMap<String, List<String>> getInputOutputList(Long problemId) {
+        List<ProblemJudgeCase> judgeCases = this.list(new LambdaQueryWrapper<ProblemJudgeCase>().eq(ProblemJudgeCase::getProblemId, problemId));
+        if (judgeCases.isEmpty()) {
+            throw new RuntimeException("题目判题用例不存在");
+        }
+        HashMap<String, List<String>> map = new HashMap<>(2, 1.0f);
+        map.put("input", judgeCases.stream().map(ProblemJudgeCase::getInput).toList());
+        map.put("output", judgeCases.stream().map(ProblemJudgeCase::getOutput).toList());
+        return map;
+    }
+
+    @Override
+    public List<String> getInputList(Long problemId) {
+        List<ProblemJudgeCase> judgeCases = this.list(new LambdaQueryWrapper<ProblemJudgeCase>().eq(ProblemJudgeCase::getProblemId, problemId));
+        if (judgeCases.isEmpty()) {
+            throw new RuntimeException("题目判题用例不存在");
+        }
+        return judgeCases.stream().map(ProblemJudgeCase::getInput).toList();
     }
 }
