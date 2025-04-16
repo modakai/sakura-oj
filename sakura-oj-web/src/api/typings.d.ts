@@ -231,10 +231,21 @@ declare namespace API {
     interface SubmitVo {
       id: number
       problemId: number
-      status: number
       language: string
       code: string
-      judgeInfo: JudgeInfo
+      judgeInfo: {
+        time: number
+        memory: number
+        message: string
+        failedCases?: Array<{
+          caseIndex: number
+          input: string
+          expectedOutput: string
+          actualOutput: string
+          reason: string
+        }>
+      }
+      status: number
     }
 
     interface SubmitVoPage {

@@ -15,6 +15,7 @@ import com.sakura.oj.model.entity.JudgeConfig;
 import com.sakura.oj.model.entity.Problem;
 import com.sakura.oj.model.entity.ProblemSubmit;
 import com.sakura.oj.model.enums.JudgeInfoMessageEnum;
+import com.sakura.oj.model.enums.ProblemStatusEnum;
 import com.sakura.oj.model.enums.ProblemSubmitStatusEnum;
 import com.sakura.oj.service.ProblemJudgeCaseService;
 import com.sakura.oj.service.ProblemService;
@@ -55,13 +56,13 @@ public class ExampleJudgeService implements JudgeService {
             throw new RuntimeException("提交信息不存在");
         }
 
-        if (ProblemSubmitStatusEnum.WAITING.getValue().equals(problemSubmit.getStatus())) {
-            throw new RuntimeException("题目正在判题中");
+        if (!ProblemSubmitStatusEnum.WAITING.getValue().equals(problemSubmit.getStatus())) {
+            throw new RuntimeException("题目已经在判题或已经判题完成");
         }
         Long problemId = problemSubmit.getProblemId();
 
         Problem problem = problemService.getById(problemId);
-        if (problem == null || ProblemSubmitStatusEnum.FAILED.getValue().equals(problem.getStatus())) {
+        if (problem == null || !ProblemStatusEnum.PUBLISHED.getValue().equals(problem.getStatus())) {
             throw new RuntimeException("题目不存在或题目未发布");
         }
         String judgeConfigStr = problem.getJudgeConfig();
@@ -111,34 +112,44 @@ public class ExampleJudgeService implements JudgeService {
         Long memory_limit = judgeConfig.getMemory_limit();
         int executeCodeSize = executeCodeResponseOutputList.size();
         int countFlag = 0;
+
+        // 新增：创建一个列表存储失败用例的信息
+        List<HashMap<String, Object>> failedCases = new ArrayList<>();
+
         for (int i = 0; i < executeCodeSize; i++) {
             String expectedOutput = outputList.get(i);
             String executeOutput = executeCodeResponseOutputList.get(i);
-            JudgeResponse judgeResponse;
+            String input = inputList.get(i);
 
-            // 判断每个用例执行是否超出限制
             JudgeInfo judgeInfo = executeCodeResponse.getJudgeInfo();
             Long time = judgeInfo.getTime();
             Long memory = judgeInfo.getMemory();
+
+            JudgeResponse judgeResponse;
+            boolean casePassed = true;
+            String failReason = null;
+
             if (memory > memory_limit) {
                 judgeResponse = JudgeResponse.builder()
                         .status(JudgeInfoMessageEnum.MEMORY_LIMIT_EXCEEDED.getValue())
                         .message(JudgeInfoMessageEnum.MEMORY_LIMIT_EXCEEDED.getText())
                         .build();
-            }
-            if (time > time_limit) {
+                casePassed = false;
+                failReason = JudgeInfoMessageEnum.MEMORY_LIMIT_EXCEEDED.getText();
+            } else if (time > time_limit) {
                 judgeResponse = JudgeResponse.builder()
                         .status(JudgeInfoMessageEnum.TIME_LIMIT_EXCEEDED.getValue())
                         .message(JudgeInfoMessageEnum.TIME_LIMIT_EXCEEDED.getText())
                         .build();
-            }
-            // 与数据库中的预取结果是否品牌
-            if (!expectedOutput.equals(executeOutput)) {
+                casePassed = false;
+                failReason = JudgeInfoMessageEnum.TIME_LIMIT_EXCEEDED.getText();
+            } else if (!expectedOutput.equals(executeOutput)) {
                 judgeResponse = JudgeResponse.builder()
                         .status(JudgeInfoMessageEnum.WRONG_ANSWER.getValue())
                         .message(JudgeInfoMessageEnum.WRONG_ANSWER.getText())
                         .build();
-
+                casePassed = false;
+                failReason = JudgeInfoMessageEnum.WRONG_ANSWER.getText();
             } else {
                 judgeResponse = JudgeResponse.builder()
                         .status(JudgeInfoMessageEnum.ACCEPTED.getValue())
@@ -146,18 +157,44 @@ public class ExampleJudgeService implements JudgeService {
                         .build();
                 countFlag++;
             }
+
+            // 新增：如果用例未通过，添加到失败用例列表
+            if (!casePassed) {
+                HashMap<String, Object> failedCase = new HashMap<>();
+                failedCase.put("caseIndex", i);
+                failedCase.put("input", input);
+                failedCase.put("expectedOutput", expectedOutput);
+                failedCase.put("actualOutput", executeOutput);
+                failedCase.put("reason", failReason);
+                failedCases.add(failedCase);
+            }
+
             judgeResponses.add(judgeResponse);
         }
 
         // 如果所有用例都通过，则题目提交通过
         if (countFlag == executeCodeSize) {
             updateProblemSubmit.setStatus(ProblemSubmitStatusEnum.ACCEPTED.getValue());
+            // 全部通过，使用原始judgeInfo
+            updateProblemSubmit.setJudgeInfo(JSONUtil.toJsonStr(executeCodeResponse.getJudgeInfo()));
         } else {
             updateProblemSubmit.setStatus(ProblemSubmitStatusEnum.FAILED.getValue());
+
+            // 新增：构造扩展的judgeInfo，包含失败用例信息
+            JudgeInfo originalJudgeInfo = executeCodeResponse.getJudgeInfo();
+
+            HashMap<String, Object> extendedJudgeInfo = new HashMap<>();
+            extendedJudgeInfo.put("time", originalJudgeInfo.getTime());
+            extendedJudgeInfo.put("memory", originalJudgeInfo.getMemory());
+            extendedJudgeInfo.put("message", originalJudgeInfo.getMessage());
+            extendedJudgeInfo.put("failedCases", failedCases);
+
+            // 使用扩展的judgeInfo
+            updateProblemSubmit.setJudgeInfo(JSONUtil.toJsonStr(extendedJudgeInfo));
         }
 
-        updateProblemSubmit.setJudgeInfo(JSONUtil.toJsonStr(executeCodeResponse.getJudgeInfo()));
         submitService.updateById(updateProblemSubmit);
+
         // 修改题目通过数
         Problem updateProblem = new Problem();
         updateProblem.setId(problemId);

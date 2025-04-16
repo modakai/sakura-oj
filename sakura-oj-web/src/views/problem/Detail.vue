@@ -84,7 +84,41 @@
                 <!-- <template #icon><icon-loading /></template> -->
                 <template #element>
                   <p v-if="judgingMessage">{{ judgingMessage }}</p>
-                  <p v-else>{{ judging ? '正在判题中...' : '提交代码后，结果将显示在此处...' }}</p>
+                  <p v-else-if="judging">正在判题中...</p>
+                  <template v-else-if="latestSubmit">
+                    <div class="result-header" :class="resultClass">
+                      <div class="result-status">{{ resultStatusText }}</div>
+                      <div class="result-info">
+                        <span>执行用时: {{ latestSubmit.judgeInfo?.time || 0 }} ms</span>
+                        <span>内存消耗: {{ latestSubmit.judgeInfo?.memory || 0 }} KB</span>
+                      </div>
+                    </div>
+                    
+                    <!-- 失败用例信息 -->
+                    <div v-if="latestSubmit.status === 3 && latestSubmit.judgeInfo?.failedCases?.length" class="failed-cases">
+                      <div class="failed-cases-header">
+                        <h4>失败用例信息:</h4>
+                      </div>
+                      <div v-for="(failedCase, index) in latestSubmit.judgeInfo.failedCases" :key="index" class="case-item">
+                        <h4>用例 #{{ failedCase.caseIndex + 1 }} <a-tag :color="failedCaseColor(failedCase)">{{ failedCase.reason }}</a-tag></h4>
+                        <div class="case-content">
+                          <div class="case-input">
+                            <strong>输入:</strong>
+                            <pre>{{ failedCase.input }}</pre>
+                          </div>
+                          <div class="case-output">
+                            <strong>预期输出:</strong>
+                            <pre>{{ failedCase.expectedOutput }}</pre>
+                          </div>
+                          <div class="case-output">
+                            <strong>实际输出:</strong>
+                            <pre>{{ failedCase.actualOutput }}</pre>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </template>
+                  <p v-else>提交代码后，结果将显示在此处...</p>
                 </template>
               </a-spin>
             </div>
@@ -111,7 +145,7 @@ import {
   IconCheck,
   IconLoading
 } from '@arco-design/web-vue/es/icon'
-import { problemSubmitApi } from '@/api/problem/submit'
+import { problemSubmitApi, getSubmitDetailApi } from '@/api/problem/submit'
 import { Message } from '@arco-design/web-vue'
 
 
@@ -220,6 +254,44 @@ const debounce = (fn: Function, delay: number) => {
   }
 }
 
+// 添加结果相关状态
+const latestSubmit = ref<any>(null)
+// 轮询计时器
+let pollTimer: number | null = null
+
+// 判断结果状态的样式
+const resultClass = computed(() => {
+  if (!latestSubmit.value) return ''
+  
+  switch(latestSubmit.value.status) {
+    case 2: return 'success'
+    case 3: return 'error'
+    default: return ''
+  }
+})
+
+// 获取状态文本
+const resultStatusText = computed(() => {
+  if (!latestSubmit.value) return ''
+  
+  const statusMap: Record<number, string> = {
+    0: '等待判题',
+    1: '判题中',
+    2: '通过',
+    3: '失败'
+  }
+  
+  return statusMap[latestSubmit.value.status] || '未知状态'
+})
+
+// 获取失败用例的颜色
+const failedCaseColor = (failedCase: any) => {
+  const reason = failedCase.reason
+  if (reason.includes('内存')) return 'orange'
+  if (reason.includes('超时')) return 'yellow' 
+  return 'red'
+}
+
 // 提交代码实现
 const submitCode = debounce(async () => {
   if (submitting.value) return // 防止重复提交
@@ -227,6 +299,12 @@ const submitCode = debounce(async () => {
   submitting.value = true
   judging.value = true
   judgingMessage.value = '正在提交代码...'
+  
+  // 清除之前的轮询
+  if (pollTimer) {
+    clearInterval(pollTimer)
+    pollTimer = null
+  }
   
   try {
     // 提交代码
@@ -238,24 +316,39 @@ const submitCode = debounce(async () => {
     
     judgingMessage.value = '代码已提交，正在判题中...'
     
-    // 当前提交记录的id
+    // 提交记录的id
     const submitId = res.data
     
-    // 这里可以添加轮询判题结果的逻辑，或等待后端推送结果
-    // TODO: 实现轮询或WebSocket接收判题结果
+    // 轮询判题结果
+    pollTimer = window.setInterval(async () => {
+      try {
+        const submitRes = await getSubmitDetailApi(Number(submitId))
+        if (submitRes.code === 0 && submitRes.data) {
+          latestSubmit.value = submitRes.data
+          
+          // 判断是否结束
+          if (submitRes.data.status === 2 || submitRes.data.status === 3) {
+            // 判题完成
+            clearInterval(pollTimer as number)
+            pollTimer = null
+            judging.value = false
+            judgingMessage.value = ''
+            
+            // 显示结果提示
+            const isSuccess = submitRes.data.status === 2
+            Message[isSuccess ? 'success' : 'error'](isSuccess ? '提交成功' : '提交失败')
+          }
+        }
+      } catch (error) {
+        console.error('轮询判题结果失败:', error)
+      }
+    }, 1000) // 每秒轮询一次
     
-    Message.success('提交成功')
   } catch (error: any) {
     judging.value = false
     Message.error(error.message || "提交失败")
   } finally {
     submitting.value = false
-    // 注意：judging状态需要等到真正获取到判题结果后才能设为false
-    // 这里暂时模拟2秒后结束判题
-    setTimeout(() => {
-      judging.value = false
-      judgingMessage.value = ''
-    }, 2000)
   }
 }, 500) // 500ms防抖
 
@@ -273,6 +366,10 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener('resize', calculateHeights)
+  if (pollTimer) {
+    clearInterval(pollTimer)
+    pollTimer = null
+  }
 })
 </script>
 
@@ -463,8 +560,99 @@ onUnmounted(() => {
   font-size: 13px;
   flex-shrink: 0; /* 防止结果区域被压缩 */
   display: flex;
+  align-items: flex-start; /* 修改为顶部对齐 */
+  justify-content: flex-start; /* 修改为左对齐 */
+  flex-direction: column; /* 修改为竖向排列 */
+  width: 100%;
+  overflow-y: auto;
+  max-height: 300px; /* 最大高度 */
+}
+
+.result-header {
+  display: flex;
+  justify-content: space-between;
   align-items: center;
-  justify-content: center;
+  width: 100%;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: 10px;
+}
+
+.result-status {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.result-info {
+  display: flex;
+  gap: 12px;
+  color: var(--color-text-3);
+}
+
+.result-header.success .result-status {
+  color: var(--color-success);
+}
+
+.result-header.error .result-status {
+  color: var(--color-danger);
+}
+
+.failed-cases {
+  width: 100%;
+}
+
+.failed-cases-header {
+  margin-bottom: 12px;
+}
+
+.failed-cases-header h4 {
+  font-size: 14px;
+  color: var(--color-text-1);
+}
+
+.case-item {
+  margin-bottom: 16px;
+  background-color: var(--color-fill-1);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: 12px;
+}
+
+.case-item h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 10px;
+  color: var(--color-text-1);
+}
+
+.case-content {
+  font-family: 'Fira Code', monospace;
+  font-size: 12px;
+}
+
+.case-input, .case-output {
+  margin-bottom: 8px;
+}
+
+.case-input strong,
+.case-output strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--color-text-2);
+  font-weight: 500;
+}
+
+.case-content pre {
+  background-color: var(--color-fill-2);
+  padding: 8px;
+  border-radius: 4px;
+  overflow-x: auto;
+  margin: 0;
+  line-height: 1.4;
+  font-size: 12px;
 }
 
 .solutions-container,

@@ -1,4 +1,4 @@
-import { usePost } from '@/utils/request'
+import { usePost, useGet } from '@/utils/request'
 
 /**
  * 提交题目
@@ -15,4 +15,12 @@ export const problemSubmitApi = (params: API.Problem.ProblemSubmitRequest) => {
  */
 export const getSubmitListPageVoApi = (params: API.Problem.SubmitQueryRequest) => {
   return usePost<API.Problem.SubmitVoPage, API.Problem.SubmitQueryRequest>('/problem/submit/my/list/page', params)
+}
+
+/**
+ * 获取提交详情
+ * @param id - 提交记录ID
+ */
+export const getSubmitDetailApi = (id: number) => {
+  return useGet<API.Problem.SubmitVo>(`/problem/submit/get/${id}`)
 } 

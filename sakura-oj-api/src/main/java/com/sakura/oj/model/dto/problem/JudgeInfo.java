@@ -4,6 +4,8 @@ import lombok.Data;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.List;
+import java.util.Map;
 
 /**
  * 判题信息
@@ -26,4 +28,9 @@ public class JudgeInfo implements Serializable {
      * 判题信息
      */
     private String message;
+    
+    /**
+     * 失败用例列表，只有当提交失败时才有值
+     */
+    private List<Map<String, Object>> failedCases;
 }

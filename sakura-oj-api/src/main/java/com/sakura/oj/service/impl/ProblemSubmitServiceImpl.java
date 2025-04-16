@@ -79,6 +79,13 @@ public class ProblemSubmitServiceImpl extends ServiceImpl<ProblemSubmitMapper, P
         if (!save) {
             throw new BusinessException(ErrorCode.OPERATION_ERROR, "题目提交失败");
         }
+        // 修改提交数
+        Problem updateProblem = new Problem();
+        updateProblem.setId(problemId);
+        updateProblem.setSubmitNum(problem.getSubmitNum() + 1);
+        boolean update = problemService.updateById(updateProblem);
+        if (!update)
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, "题目提交失败");
         return problemSubmit.getId();
     }
 

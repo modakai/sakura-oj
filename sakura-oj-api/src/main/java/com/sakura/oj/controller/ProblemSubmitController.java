@@ -1,14 +1,17 @@
 package com.sakura.oj.controller;
 
+import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.sakura.oj.annotation.AuthCheck;
 import com.sakura.oj.common.BaseResponse;
 import com.sakura.oj.common.ErrorCode;
 import com.sakura.oj.common.ResultUtils;
 import com.sakura.oj.constant.UserConstant;
+import com.sakura.oj.exception.BusinessException;
 import com.sakura.oj.exception.ThrowUtils;
 import com.sakura.oj.judge.JudgeService;
 import com.sakura.oj.judge.model.JudgeResponse;
+import com.sakura.oj.model.dto.problem.JudgeInfo;
 import com.sakura.oj.model.dto.problem.ProblemQueryRequest;
 import com.sakura.oj.model.dto.problem.ProblemSubmitRequest;
 import com.sakura.oj.model.dto.submit.SubmitQueryRequest;
@@ -18,14 +21,13 @@ import com.sakura.oj.model.vo.ProblemSubmitVo;
 import com.sakura.oj.model.vo.SubmitVo;
 import com.sakura.oj.service.ProblemSubmitService;
 import com.sakura.oj.utils.UserHolder;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.beans.BeanUtils;
+import org.springframework.util.StringUtils;
+import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * 题目提交接口
@@ -52,7 +54,10 @@ public class ProblemSubmitController {
         LoginUserVO loginUser = UserHolder.getUser();
         Long userId = loginUser.getId();
         Long submitId = problemSubmitService.doProblemSubmit(userId, form);
-        List<JudgeResponse> judge = judgeService.judge(submitId);
+        // 异步执行判题
+        CompletableFuture.runAsync(() -> {
+            List<JudgeResponse> judge = judgeService.judge(submitId);
+        });
         return ResultUtils.success(submitId);
     }
 
@@ -81,7 +86,7 @@ public class ProblemSubmitController {
      * @return {@link BaseResponse}<{@link Page<SubmitVo>}>
      */
     @PostMapping("submit/my/list/page")
-    public BaseResponse<Page<SubmitVo>> listProblemVOByPage(@RequestBody @Validated SubmitQueryRequest submitQueryRequest) {
+    public BaseResponse<Page<SubmitVo>> listProblemVOByPage(@RequestBody SubmitQueryRequest submitQueryRequest) {
         long current = submitQueryRequest.getCurrent();
         long size = submitQueryRequest.getPageSize();
         // 限制爬虫
@@ -92,6 +97,33 @@ public class ProblemSubmitController {
 
         // 获取封装类
         return ResultUtils.success(problemSubmitService.searchSubmitPageVo(page, submitQueryRequest));
+    }
+
+    /**
+     * 获取提交详情
+     *
+     * @param id 提交记录id
+     * @return {@link BaseResponse}<{@link SubmitVo}>
+     */
+    @GetMapping("/submit/get/{id}")
+    public BaseResponse<SubmitVo> getSubmitById(@PathVariable("id") Long id) {
+        if (id == null || id <= 0) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR);
+        }
+        ProblemSubmit problemSubmit = problemSubmitService.getById(id);
+        if (problemSubmit == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND_ERROR, "提交记录不存在");
+        }
+        // 封装返回信息
+        SubmitVo submitVo = new SubmitVo();
+        BeanUtils.copyProperties(problemSubmit, submitVo);
+        // 解析判题信息
+        String judgeInfoStr = problemSubmit.getJudgeInfo();
+        if (StringUtils.hasText(judgeInfoStr)) {
+            JudgeInfo judgeInfo = JSONUtil.toBean(judgeInfoStr, JudgeInfo.class);
+            submitVo.setJudgeInfo(judgeInfo);
+        }
+        return ResultUtils.success(submitVo);
     }
 
 }
