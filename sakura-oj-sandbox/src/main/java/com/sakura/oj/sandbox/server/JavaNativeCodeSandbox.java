@@ -59,11 +59,12 @@ public class JavaNativeCodeSandbox implements CodeSandbox {
         // 4) 运行代码
         List<String> inputList = executeCodeRequest.getInputList();
         for (String input : inputList) {
-            String runCmd = String.format("java -Dfile.encoding=UTF-8 -cp %s Main %s", userCodeParentPath, input);
+            String runCmd = String.format("java -Dfile.encoding=UTF-8 -cp %s Main", userCodeParentPath);
             try {
                 // 运行进程
                 Process runProcess = Runtime.getRuntime().exec(runCmd);
-                ExecuteMessage executeMessage = ProcessUtil.getExecuteMessage(runProcess);
+                // 这里选择交互式
+                ExecuteMessage executeMessage = ProcessUtil.interactgetExecuteMessage(runProcess, input);
                 System.out.println(executeMessage);
             } catch (IOException e) {
                 e.fillInStackTrace();

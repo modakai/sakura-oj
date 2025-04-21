@@ -1,11 +1,10 @@
 package com.sakura.oj.sandbox.utils;
 
 import cn.hutool.core.io.IoUtil;
+import cn.hutool.core.util.StrUtil;
 import com.sakura.oj.sandbox.model.ExecuteMessage;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
+import java.io.*;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -48,6 +47,72 @@ public class ProcessUtil {
             return executeMessage;
         } catch (IOException | InterruptedException e) {
             e.fillInStackTrace();
+        }
+        return executeMessage;
+    }
+
+    /**
+     * 获取交互执行信息
+     * @param process 进程
+     * @return 执行信息
+     */
+    public static ExecuteMessage interactgetExecuteMessage(Process process, String args) {
+        ExecuteMessage executeMessage = new ExecuteMessage();
+        try {
+            OutputStream outputStream = process.getOutputStream();
+            OutputStreamWriter streamWriter = new OutputStreamWriter(outputStream);
+            String[] s = args.split(" ");
+            String s1 = StrUtil.join("\n", s) + '\n';
+            streamWriter.write(s1);
+            streamWriter.flush();
+
+            // 等待进程执行完成并获取exitCode
+            int exitCode = process.waitFor();
+            executeMessage.setExitCode(exitCode);
+            
+            if (exitCode != 0) {
+                System.out.println("执行失败");
+                // 读取错误流
+                InputStream errorStream = process.getErrorStream();
+                BufferedReader errorReader = new BufferedReader(new InputStreamReader(errorStream, StandardCharsets.UTF_8));
+                StringBuilder errorBuilder = new StringBuilder();
+                String errorLine;
+                while ((errorLine = errorReader.readLine()) != null) {
+                    errorBuilder.append(errorLine).append("\n");
+                }
+                executeMessage.setErrorMessage(errorBuilder.toString());
+                
+                // 释放资源
+                errorReader.close();
+                errorStream.close();
+                streamWriter.close();
+                outputStream.close();
+                process.destroy();
+                return executeMessage;
+            }
+            
+            System.out.println("执行成功");
+            // 读取标准输出流
+            InputStream inputStream = process.getInputStream();
+            BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8));
+            StringBuilder stringBuilder = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) {
+                stringBuilder.append(line).append("\n");
+            }
+            executeMessage.setMessage(stringBuilder.toString());
+
+            // 释放资源
+            streamWriter.close();
+            outputStream.close();
+            inputStream.close();
+            reader.close();
+            process.destroy();
+            return executeMessage;
+        } catch (Exception e) {
+            e.printStackTrace();
+            executeMessage.setExitCode(1);
+            executeMessage.setErrorMessage(e.getMessage());
         }
         return executeMessage;
     }
