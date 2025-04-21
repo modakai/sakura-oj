@@ -1,6 +1,5 @@
 package com.sakura.oj.judge.codesandbox.model;
 
-import com.sakura.oj.model.dto.problem.JudgeInfo;
 import lombok.Data;
 
 import java.io.Serial;

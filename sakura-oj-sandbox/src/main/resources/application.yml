@@ -1,0 +1,5 @@
+spring:
+  application:
+    name: oj-sandbox
+server:
+  port: 9999

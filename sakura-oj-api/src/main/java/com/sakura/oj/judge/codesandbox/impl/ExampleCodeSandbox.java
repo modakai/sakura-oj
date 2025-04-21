@@ -3,7 +3,7 @@ package com.sakura.oj.judge.codesandbox.impl;
 import com.sakura.oj.judge.codesandbox.CodeSandbox;
 import com.sakura.oj.judge.codesandbox.model.ExecuteCodeRequest;
 import com.sakura.oj.judge.codesandbox.model.ExecuteCodeResponse;
-import com.sakura.oj.model.dto.problem.JudgeInfo;
+import com.sakura.oj.judge.codesandbox.model.JudgeInfo;
 import com.sakura.oj.model.enums.JudgeInfoMessageEnum;
 import com.sakura.oj.model.enums.ProblemSubmitStatusEnum;
 import lombok.extern.slf4j.Slf4j;

@@ -1,4 +1,4 @@
-package com.sakura.oj.model.dto.problem;
+package com.sakura.oj.sandbox.model;
 
 import lombok.Data;
 
@@ -28,7 +28,7 @@ public class JudgeInfo implements Serializable {
      * 判题信息
      */
     private String message;
-    
+
     /**
      * 失败用例列表，只有当提交失败时才有值
      */

@@ -1,6 +1,6 @@
 package com.sakura.oj.model.vo;
 
-import com.sakura.oj.model.dto.problem.JudgeInfo;
+import com.sakura.oj.judge.codesandbox.model.JudgeInfo;
 import lombok.Data;
 
 import java.io.Serializable;
