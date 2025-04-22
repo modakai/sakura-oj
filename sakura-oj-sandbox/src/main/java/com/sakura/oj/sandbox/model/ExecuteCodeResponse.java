@@ -26,8 +26,9 @@ public class ExecuteCodeResponse implements Serializable {
      * 执行代码的输出
      */
     private List<String> outputList;
+
     /**
-     * 判题信息
+     * 每个输入用例对应的运行信息
      */
-    private JudgeInfo judgeInfo;
+    private List<JudgeInfo> judgeInfoList;
 }

@@ -2,7 +2,10 @@ package com.sakura.oj.sandbox.utils;
 
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.util.StrUtil;
+import com.sakura.oj.sandbox.constants.JudgeConstant;
 import com.sakura.oj.sandbox.model.ExecuteMessage;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.util.StopWatch;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -10,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 /**
  * 进程工具类
  */
+@Slf4j
 public class ProcessUtil {
 
     /**
@@ -24,8 +28,8 @@ public class ProcessUtil {
             // 3.2) 等待编译完成
             int exitCode = process.waitFor();
             executeMessage.setExitCode(exitCode);
-            if (exitCode != 0) {
-                System.out.println("执行失败");
+            if (exitCode != JudgeConstant.NORMAL_EXIT_CODE) {
+                log.info("执行失败");
                 BufferedReader bufferedReader = IoUtil.getReader(new InputStreamReader(process.getErrorStream(), StandardCharsets.UTF_8));
                 String errorLine;
                 StringBuilder outputSb = new StringBuilder();
@@ -35,7 +39,7 @@ public class ProcessUtil {
                 executeMessage.setErrorMessage(outputSb.toString());
                 return executeMessage;
             }
-            System.out.println("执行成功");
+            log.info("执行成功");
             // 获取执行成功的信息
             BufferedReader bufferedReader = IoUtil.getReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8));
             String line;
@@ -56,9 +60,15 @@ public class ProcessUtil {
      * @param process 进程
      * @return 执行信息
      */
+    // todo 还需要增加读取内存
     public static ExecuteMessage interactgetExecuteMessage(Process process, String args) {
         ExecuteMessage executeMessage = new ExecuteMessage();
+        StopWatch stopWatch = new StopWatch();
         try {
+            // 开始计时
+            stopWatch.start();
+
+            // 开始填写输入用例
             OutputStream outputStream = process.getOutputStream();
             OutputStreamWriter streamWriter = new OutputStreamWriter(outputStream);
             String[] s = args.split(" ");
@@ -69,9 +79,12 @@ public class ProcessUtil {
             // 等待进程执行完成并获取exitCode
             int exitCode = process.waitFor();
             executeMessage.setExitCode(exitCode);
+            // 结束计时
+            stopWatch.stop();
+            executeMessage.setTime(stopWatch.getLastTaskTimeMillis());
             
-            if (exitCode != 0) {
-                System.out.println("执行失败");
+            if (exitCode != JudgeConstant.NORMAL_EXIT_CODE) {
+                log.info("执行失败");
                 // 读取错误流
                 InputStream errorStream = process.getErrorStream();
                 BufferedReader errorReader = new BufferedReader(new InputStreamReader(errorStream, StandardCharsets.UTF_8));
@@ -91,7 +104,7 @@ public class ProcessUtil {
                 return executeMessage;
             }
             
-            System.out.println("执行成功");
+            log.info("执行成功");
             // 读取标准输出流
             InputStream inputStream = process.getInputStream();
             BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8));
@@ -108,11 +121,14 @@ public class ProcessUtil {
             inputStream.close();
             reader.close();
             process.destroy();
+
             return executeMessage;
         } catch (Exception e) {
-            e.printStackTrace();
+            log.info("运行异常", e);
             executeMessage.setExitCode(1);
             executeMessage.setErrorMessage(e.getMessage());
+            executeMessage.setTime(JudgeConstant.TIME_OUT);
+            executeMessage.setMemory(JudgeConstant.MEMORY_OUT);
         }
         return executeMessage;
     }

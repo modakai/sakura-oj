@@ -90,6 +90,7 @@ public class ExampleJudgeService implements JudgeService {
         if (executeCodeResponse == null) {
             throw new BusinessException(ErrorCode.OPERATION_ERROR, "沙箱执行异常");
         }
+        // todo 这里的状态码需要重新定义
         if (executeCodeResponse.getStatus().equals(ProblemSubmitStatusEnum.FAILED.getValue())) {
             updateProblemSubmit.setStatus(ProblemSubmitStatusEnum.FAILED.getValue());
             updateProblemSubmit.setJudgeInfo(JSONUtil.toJsonStr(executeCodeResponse.getJudgeInfo()));

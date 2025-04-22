@@ -3,27 +3,37 @@ package com.sakura.oj.sandbox.server;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.lang.UUID;
+import cn.hutool.core.util.StrUtil;
 import com.sakura.oj.sandbox.CodeSandbox;
 import com.sakura.oj.sandbox.constants.CommonConstant;
+import com.sakura.oj.sandbox.constants.JudgeConstant;
+import com.sakura.oj.sandbox.enums.CodeSandBoxStatusEnums;
 import com.sakura.oj.sandbox.model.ExecuteCodeRequest;
 import com.sakura.oj.sandbox.model.ExecuteCodeResponse;
 import com.sakura.oj.sandbox.model.ExecuteMessage;
+import com.sakura.oj.sandbox.model.JudgeInfo;
 import com.sakura.oj.sandbox.utils.ProcessUtil;
+import lombok.extern.slf4j.Slf4j;
 
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStreamReader;
+import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Java代码沙箱
  */
+@Slf4j
 public class JavaNativeCodeSandbox implements CodeSandbox {
 
+    // 代码文件目录
     private static final String CODE_FILE_NAME = CommonConstant.GLOBAL_NAME + ".java";
+
+    // 运行Java命令
+    private static final String RUN_CMD = "java -Dfile.encoding=UTF-8 -cp %s Main";
+    // 编译Java命令
+    private static final String COMPILE_CMD = "javac -encoding utf-8 %s";
 
     // 1) 拿到用户的工作目录
     private static final String GLOBAL_CODE_PATH = CommonConstant.GLOBAL_CODE_DIR;
@@ -41,36 +51,68 @@ public class JavaNativeCodeSandbox implements CodeSandbox {
 
         // 3) 编译代码
         try {
-            // 3.1) 编译代码 todo javac 如果出现编译错误，提示的中文提示符会乱码
-            String compileCommand = String.format("javac -encoding utf-8 %s", userCodeFile.getAbsoluteFile());
+            // 3.1) 编译代码
+            String compileCommand = String.format(COMPILE_CMD, userCodeFile.getAbsoluteFile());
             // 编译进程
             Process compileProcess = Runtime.getRuntime().exec(compileCommand);
-            // 3.2) 等待编译完成
-            int exitCode = compileProcess.waitFor();
-            if (exitCode != 0) {
-                ExecuteMessage executeMessage = ProcessUtil.getExecuteMessage(compileProcess);
-                System.out.println(executeMessage);
-                return null;
+            ExecuteMessage executeMessage = ProcessUtil.getExecuteMessage(compileProcess);
+            if (JudgeConstant.NORMAL_EXIT_CODE != executeMessage.getExitCode()) {
+                return getExecuteCodeResponse(new RuntimeException(executeMessage.getMessage()), CodeSandBoxStatusEnums.COMPILE_FAILED);
             }
-            System.out.println("编译成功");
-        } catch (IOException | InterruptedException e) {
-            e.fillInStackTrace();
+            log.info("编译成功");
+        } catch (IOException e) {
+            // 处理编译错误
+           return getExecuteCodeResponse(e, CodeSandBoxStatusEnums.COMPILE_FAILED);
         }
         // 4) 运行代码
         List<String> inputList = executeCodeRequest.getInputList();
+        List<ExecuteMessage> executeMessageList = new ArrayList<>();
         for (String input : inputList) {
-            String runCmd = String.format("java -Dfile.encoding=UTF-8 -cp %s Main", userCodeParentPath);
+            String runCmd = String.format(RUN_CMD, userCodeParentPath);
             try {
                 // 运行进程
                 Process runProcess = Runtime.getRuntime().exec(runCmd);
                 // 这里选择交互式
                 ExecuteMessage executeMessage = ProcessUtil.interactgetExecuteMessage(runProcess, input);
-                System.out.println(executeMessage);
+                executeMessageList.add(executeMessage);
             } catch (IOException e) {
-                e.fillInStackTrace();
+                return getExecuteCodeResponse(e, CodeSandBoxStatusEnums.RUNTIME_ERROR);
             }
         }
 
-        return null;
+        // 5）整理输出
+        ExecuteCodeResponse executeCodeResponse = new ExecuteCodeResponse();
+        List<String> outputList = new ArrayList<>(inputList.size());
+        List<JudgeInfo> judgeInfoList = new ArrayList<>(inputList.size());
+        for (ExecuteMessage executeMessage : executeMessageList) {
+            String errorMessage = executeMessage.getErrorMessage();
+            JudgeInfo judgeInfo = new JudgeInfo();
+            if (StrUtil.isNotBlank(errorMessage)) {
+                executeCodeResponse.setMessage(errorMessage);
+                executeCodeResponse.setStatus(CodeSandBoxStatusEnums.FAILED.getValue());
+                judgeInfo.setTime(JudgeConstant.TIME_OUT); // -1 表示执行超时
+                judgeInfo.setMemory(JudgeConstant.MEMORY_OUT); // -1 表示内存溢出
+                break;
+            }
+
+            judgeInfo.setTime(executeMessage.getTime()); // 从执行信息中获取对应消耗的内存
+            judgeInfo.setMemory(executeMessage.getMemory()); // 从执行信息中获取对应消耗的时间
+            judgeInfoList.add(judgeInfo);
+            outputList.add(executeMessage.getMessage());
+        }
+        if (outputList.size() == inputList.size()) {
+            executeCodeResponse.setStatus(CodeSandBoxStatusEnums.ACCEPTED.getValue());
+        }
+        executeCodeResponse.setOutputList(outputList);
+        executeCodeResponse.setJudgeInfoList(judgeInfoList);
+
+        return executeCodeResponse;
+    }
+
+    private ExecuteCodeResponse getExecuteCodeResponse(Throwable e, CodeSandBoxStatusEnums boxStatusEnums) {
+        ExecuteCodeResponse executeCodeResponse = new ExecuteCodeResponse();
+        executeCodeResponse.setStatus(boxStatusEnums.getValue());
+        executeCodeResponse.setMessage(e.getMessage());
+        return executeCodeResponse;
     }
 }
