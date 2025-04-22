@@ -4,6 +4,7 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.dfa.WordTree;
 import com.sakura.oj.sandbox.CodeSandbox;
 import com.sakura.oj.sandbox.constants.CommonConstant;
 import com.sakura.oj.sandbox.constants.JudgeConstant;
@@ -38,9 +39,24 @@ public class JavaNativeCodeSandbox implements CodeSandbox {
     // 1) 拿到用户的工作目录
     private static final String GLOBAL_CODE_PATH = CommonConstant.GLOBAL_CODE_DIR;
 
+    // 敏感词
+    private static final List<String> blackList = List.of("Files", "exec", "Runtime");
+
+    private static final WordTree WORD_TREE;
+
+    static {
+        // 初始化字典树
+        WORD_TREE = new WordTree();
+        WORD_TREE.addWords(blackList);
+    }
 
     @Override
     public ExecuteCodeResponse executeCode(ExecuteCodeRequest executeCodeRequest) {
+
+        // 检查代码 是否存在敏感词
+        if (WORD_TREE.isMatch(executeCodeRequest.getCode())) {
+            return getExecuteCodeResponse(new RuntimeException("代码中包含敏感词"), CodeSandBoxStatusEnums.DANGEROUS_CODE);
+        }
 
         // 2） 将用户代码写入到工作目录中
         long currentTimeMillis = System.currentTimeMillis();
@@ -48,6 +64,7 @@ public class JavaNativeCodeSandbox implements CodeSandbox {
         String userCodePath = userCodeParentPath + File.separator + CODE_FILE_NAME;
         // 用户代码文件
         File userCodeFile = FileUtil.writeString(executeCodeRequest.getCode(), userCodePath, StandardCharsets.UTF_8);
+
 
         // 3) 编译代码
         try {
@@ -103,6 +120,7 @@ public class JavaNativeCodeSandbox implements CodeSandbox {
         if (outputList.size() == inputList.size()) {
             executeCodeResponse.setStatus(CodeSandBoxStatusEnums.ACCEPTED.getValue());
         }
+        executeCodeResponse.setMessage("ACCEPTED");
         executeCodeResponse.setOutputList(outputList);
         executeCodeResponse.setJudgeInfoList(judgeInfoList);
 

@@ -65,8 +65,6 @@ public class ProcessUtil {
         ExecuteMessage executeMessage = new ExecuteMessage();
         StopWatch stopWatch = new StopWatch();
         try {
-            // 开始计时
-            stopWatch.start();
 
             // 开始填写输入用例
             OutputStream outputStream = process.getOutputStream();
@@ -76,6 +74,8 @@ public class ProcessUtil {
             streamWriter.write(s1);
             streamWriter.flush();
 
+            // 开始计时
+            stopWatch.start();
             // 等待进程执行完成并获取exitCode
             int exitCode = process.waitFor();
             executeMessage.setExitCode(exitCode);

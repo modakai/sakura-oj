@@ -29,6 +29,11 @@
             <artifactId>hutool-core</artifactId>
             <version>5.8.31</version>
         </dependency>
+        <dependency>
+            <groupId>cn.hutool</groupId>
+            <artifactId>hutool-dfa</artifactId>
+            <version>5.8.31</version>
+        </dependency>
 
         <dependency>
             <groupId>org.projectlombok</groupId>
