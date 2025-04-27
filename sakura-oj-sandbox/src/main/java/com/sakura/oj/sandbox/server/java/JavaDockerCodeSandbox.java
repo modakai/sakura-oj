@@ -23,7 +23,6 @@ import com.sakura.oj.sandbox.model.JudgeInfo;
 import com.sakura.oj.sandbox.utils.ProcessUtil;
 import com.sakura.oj.sandbox.utils.DockerExecuteCallback;
 import com.sakura.oj.sandbox.utils.DockerMemoryUtils;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import ch.qos.logback.classic.Logger;
 import org.slf4j.LoggerFactory;
@@ -56,7 +55,7 @@ public class JavaDockerCodeSandbox implements CodeSandbox {
 
     // Docker配置
     private static final String DOCKER_IMAGE = "openjdk:17-slim";
-    private static final int EXECUTE_TIMEOUT_SECONDS = 30;
+    private static final int EXECUTE_TIMEOUT_SECONDS = 5;
 
     // 安全配置 - 敏感词过滤
     private static final List<String> BLACK_LIST = List.of("Files", "exec", "Runtime");
@@ -107,8 +106,7 @@ public class JavaDockerCodeSandbox implements CodeSandbox {
      * 准备用户代码目录
      */
     private String prepareUserCodeDirectory() {
-        long currentTimeMillis = System.currentTimeMillis();
-        return GLOBAL_CODE_PATH + File.separator + currentTimeMillis + File.separator + UUID.randomUUID();
+        return GLOBAL_CODE_PATH + File.separator  + UUID.randomUUID();
     }
 
     /**
@@ -150,6 +148,7 @@ public class JavaDockerCodeSandbox implements CodeSandbox {
             // 执行用户代码
             List<String> inputList = executeCodeRequest.getInputList();
             for (String args : inputList) {
+                // 上传代码到容器
                 ExecutionResult result = executeInContainer(dockerClient, containerId, args);
 
                 // 收集结果
@@ -205,11 +204,13 @@ public class JavaDockerCodeSandbox implements CodeSandbox {
         // 启用内存使用量统计
         hostConfig.withMemorySwappiness(0L); // 禁用内存交换
         hostConfig.withOomKillDisable(true); // 禁用OOM Killer
+        hostConfig.withReadonlyRootfs(true); // 禁止向root目录写入文件 只读状态
         
         // 创建容器
         CreateContainerResponse createContainerResponse = containerCmd.withHostConfig(hostConfig)
                 .withName(UUID.fastUUID().toString())
                 .withEnv("TERM=xterm") // 添加终端类型环境变量
+                .withNetworkDisabled(true) // 禁止使用网络
                 .withAttachStdin(true)
                 .withAttachStderr(true)
                 .withAttachStdout(true)
@@ -248,15 +249,15 @@ public class JavaDockerCodeSandbox implements CodeSandbox {
 
         // 执行并计时
         StopWatch stopWatch = new StopWatch();
-        stopWatch.start();
 
         try (ByteArrayInputStream inputStream = new ByteArrayInputStream(input.getBytes())) {
+            stopWatch.start();
             dockerClient.execStartCmd(execCmd.getId())
                     .withStdIn(inputStream)
                     .exec(new DockerExecuteCallback(output, error))
                     .awaitCompletion(EXECUTE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            stopWatch.stop();
         }
-        stopWatch.stop();
         long executionTime = stopWatch.getLastTaskTimeMillis();
         
         // 获取内存使用情况 - 使用单次获取更可靠
