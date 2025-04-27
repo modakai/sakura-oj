@@ -60,7 +60,6 @@ public class ProcessUtil {
      * @param process 进程
      * @return 执行信息
      */
-    // todo 还需要增加读取内存
     public static ExecuteMessage interactgetExecuteMessage(Process process, String args) {
         ExecuteMessage executeMessage = new ExecuteMessage();
         StopWatch stopWatch = new StopWatch();

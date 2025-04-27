@@ -1,5 +1,11 @@
 spring:
   application:
     name: oj-sandbox
+  profiles:
+    active: dev
 server:
   port: 9999
+logging:
+  level:
+    com.github.docker.java: info
+    org.apache.hc.client5: info
