@@ -7,6 +7,7 @@ import com.sakura.oj.sandbox.enums.CodeSandBoxStatusEnums;
 import com.sakura.oj.sandbox.model.ExecuteCodeRequest;
 import com.sakura.oj.sandbox.model.ExecuteCodeResponse;
 import com.sakura.oj.sandbox.model.JudgeInfo;
+import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.LoggerFactory;
 import org.springframework.util.StopWatch;
@@ -76,14 +77,14 @@ public abstract class AbstractCodeSandbox implements CodeSandbox {
                     stopWatch.stop();
                     long executionTime = stopWatch.getLastTaskTimeMillis();
                     
-                    // 收集结果
-                    outputList.add(result.getOutput());
+                    // 收集结果 - 标准化输出，去除尾部换行符
+                    outputList.add(normalizeOutput(result.output()));
                     
                     JudgeInfo judgeInfo = new JudgeInfo();
                     judgeInfo.setTime(executionTime);
-                    judgeInfo.setMemory(result.getMemoryUsageKb());
+                    judgeInfo.setMemory(result.memoryUsageKb());
                     if (result.hasError()) {
-                        judgeInfo.setMessage(result.getErrorMessage());
+                        judgeInfo.setMessage(result.errorMessage());
                     }
                     judgeInfoList.add(judgeInfo);
                 }
@@ -155,33 +156,31 @@ public abstract class AbstractCodeSandbox implements CodeSandbox {
     }
     
     /**
-     * 代码执行结果
+     * 代码执行结果记录
+     * 
+     * @param output 输出结果
+     * @param errorMessage 错误信息
+     * @param memoryUsageKb 内存使用量(KB)
      */
-    protected static class ExecutionResult {
-        private final String output;
-        private final String errorMessage;
-        private final long memoryUsageKb;
-        
-        public ExecutionResult(String output, String errorMessage, long memoryUsageKb) {
-            this.output = output;
-            this.errorMessage = errorMessage;
-            this.memoryUsageKb = memoryUsageKb;
-        }
-        
-        public String getOutput() {
-            return output;
-        }
-        
-        public String getErrorMessage() {
-            return errorMessage;
-        }
-        
-        public long getMemoryUsageKb() {
-            return memoryUsageKb;
-        }
-        
+    public record ExecutionResult(String output, String errorMessage, long memoryUsageKb) {
+        /**
+         * 是否有错误信息
+         */
         public boolean hasError() {
             return errorMessage != null && !errorMessage.isEmpty();
         }
     }
+
+    /**
+     * 标准化输出结果，去除尾部换行符和空白
+     */
+    protected String normalizeOutput(String output) {
+        if (output == null) {
+            return "";
+        }
+        
+        // 去除尾部的换行符和空白字符
+        return output.stripTrailing();
+    }
+
 } 
