@@ -12,8 +12,6 @@ import com.github.dockerjava.api.model.Bind;
 import com.github.dockerjava.api.model.Capability;
 import com.github.dockerjava.api.model.HostConfig;
 import com.github.dockerjava.api.model.Volume;
-import com.github.dockerjava.core.DockerClientBuilder;
-import com.github.dockerjava.httpclient5.ApacheDockerHttpClient;
 import com.sakura.oj.sandbox.constants.CommonConstant;
 import com.sakura.oj.sandbox.constants.JudgeConstant;
 import com.sakura.oj.sandbox.template.AbstractCodeSandbox;
@@ -23,12 +21,11 @@ import com.sakura.oj.sandbox.utils.ProcessUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import javax.annotation.Resource;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -40,16 +37,22 @@ import java.util.concurrent.TimeUnit;
 @Component
 public class JavaDockerSandbox extends AbstractCodeSandbox {
 
+    // 注入Docker客户端Bean
+    @Resource
+    private DockerClient dockerClient;
+    
+    // 注入DockerMemoryUtils Bean
+    @Resource
+    private DockerMemoryUtils dockerMemoryUtils;
+
     // 配置项
     private static final String DOCKER_IMAGE = "openjdk:17-slim";
-    private static final int EXECUTE_TIMEOUT_SECONDS = 30;
-    private static final long MEMORY_LIMIT = 512 * 1024 * 1024L; // 512MB
 
     // 文件配置
     private static final String CODE_FILE_NAME = "Main.java";
     private static final String GLOBAL_CODE_PATH = CommonConstant.GLOBAL_CODE_DIR;
     private static final String[] COMPILE_CMD = {"javac", "-encoding", "utf-8"};
-    private static final String[] RUN_CMD = {"java", "-cp", "/home/user/code", "Main"};
+    private static final String[] RUN_CMD = {"java", "-cp", CommonConstant.SAND_BOX_CODE_DIR, "Main"};
 
     // 安全配置
     private static final List<String> BLACK_LIST = Arrays.asList("Files", "exec", "Runtime", "ProcessBuilder");
@@ -110,25 +113,21 @@ public class JavaDockerSandbox extends AbstractCodeSandbox {
 
     @Override
     protected ExecutionResult runCode(List<File> codeFiles, String workDir, String input) throws Exception {
-        DockerClient dockerClient = createDockerClient();
-        
+        // 使用注入的DockerClient，无需创建和关闭
         try {
             // 创建并启动容器
-            String containerId = createAndStartContainer(dockerClient, workDir);
+            String containerId = createAndStartContainer(workDir);
             
             try {
                 // 在容器中执行代码
-                return executeInContainer(dockerClient, containerId, input);
+                return executeInContainer(containerId, input);
             } finally {
                 // 清理容器
-                cleanupContainer(dockerClient, containerId);
+                cleanupContainer(containerId);
             }
-        } finally {
-            try {
-                dockerClient.close();
-            } catch (IOException e) {
-                log.warn("关闭Docker客户端时出错", e);
-            }
+        } catch (Exception e) {
+            log.error("Docker执行代码时出错", e);
+            throw e;
         }
     }
 
@@ -145,38 +144,18 @@ public class JavaDockerSandbox extends AbstractCodeSandbox {
     }
     
     /**
-     * 创建Docker客户端
-     */
-    private DockerClient createDockerClient() {
-        ApacheDockerHttpClient httpClient;
-        
-        String osName = System.getProperty("os.name").toLowerCase();
-        if (osName.contains("windows")) {
-            httpClient = new ApacheDockerHttpClient.Builder()
-                    .dockerHost(URI.create("npipe:////./pipe/docker_engine"))
-                    .build();
-        } else {
-            httpClient = new ApacheDockerHttpClient.Builder()
-                    .dockerHost(URI.create("unix:///var/run/docker.sock"))
-                    .build();
-        }
-        
-        return DockerClientBuilder.getInstance().withDockerHttpClient(httpClient).build();
-    }
-    
-    /**
      * 创建并启动Docker容器
      */
-    private String createAndStartContainer(DockerClient dockerClient, String codeDirPath) {
+    private String createAndStartContainer(String codeDirPath) {
         // 创建容器配置
         CreateContainerCmd containerCmd = dockerClient.createContainerCmd(DOCKER_IMAGE);
         HostConfig hostConfig = new HostConfig();
         
         // 设置资源限制
-        hostConfig.withMemory(MEMORY_LIMIT);
-        hostConfig.withCpuCount(1L);
+        hostConfig.withMemory(CommonConstant.MEMORY_LIMIT);
+        hostConfig.withCpuCount(CommonConstant.SAND_BOX_CPU);
         hostConfig.withCapAdd(Capability.SYS_PTRACE);
-        hostConfig.withBinds(new Bind(codeDirPath, new Volume("/home/user/code")));
+        hostConfig.withBinds(new Bind(codeDirPath, new Volume(CommonConstant.SAND_BOX_CODE_DIR)));
         
         // 启用内存使用量统计
         hostConfig.withMemorySwappiness(0L);
@@ -206,7 +185,7 @@ public class JavaDockerSandbox extends AbstractCodeSandbox {
     /**
      * 在容器中执行代码
      */
-    private ExecutionResult executeInContainer(DockerClient dockerClient, String containerId, String input) throws InterruptedException, IOException {
+    private ExecutionResult executeInContainer(String containerId, String input) throws InterruptedException, IOException {
         // 准备输入
         String[] inputArgs = input.split(" ");
         String formattedInput = StrUtil.join("\r\n", (Object) inputArgs) + "\r\n";
@@ -229,11 +208,11 @@ public class JavaDockerSandbox extends AbstractCodeSandbox {
             dockerClient.execStartCmd(execCmd.getId())
                     .withStdIn(inputStream)
                     .exec(new DockerExecuteCallback(output, error))
-                    .awaitCompletion(EXECUTE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+                    .awaitCompletion(CommonConstant.EXECUTE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         }
         
-        // 获取内存使用情况
-        long memoryUsageKb = DockerMemoryUtils.getMemoryUsageSingle(dockerClient, containerId);
+        // 获取内存使用情况 - 使用注入的实例方法
+        long memoryUsageKb = dockerMemoryUtils.getMemoryUsageSingle(containerId);
         log.info("执行完成，内存使用: {}KB", memoryUsageKb);
         
         return new ExecutionResult(output.toString(), error.toString(), memoryUsageKb);
@@ -242,7 +221,7 @@ public class JavaDockerSandbox extends AbstractCodeSandbox {
     /**
      * 清理容器
      */
-    private void cleanupContainer(DockerClient dockerClient, String containerId) {
+    private void cleanupContainer(String containerId) {
         try {
             dockerClient.stopContainerCmd(containerId).exec();
             dockerClient.removeContainerCmd(containerId).exec();

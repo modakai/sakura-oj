@@ -4,7 +4,9 @@ import com.github.dockerjava.api.DockerClient;
 import com.github.dockerjava.api.command.StatsCmd;
 import com.github.dockerjava.api.model.Statistics;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
 
+import javax.annotation.Resource;
 import java.io.IOException;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -15,7 +17,11 @@ import java.util.concurrent.atomic.AtomicLong;
  * 用于获取Docker容器的内存使用情况
  */
 @Slf4j
+@Component
 public class DockerMemoryUtils {
+
+    @Resource
+    private DockerClient dockerClient;
 
     private static final int DEFAULT_STATS_TIMEOUT_SECONDS = 3;
 
@@ -53,6 +59,16 @@ public class DockerMemoryUtils {
 
         // 转换为KB
         return maxMemoryUsage.get() / 1024;
+    }
+    
+    /**
+     * 单次获取容器内存使用情况
+     * 
+     * @param containerId 容器ID
+     * @return 内存使用量（KB）
+     */
+    public long getMemoryUsageSingle(String containerId) {
+        return getMemoryUsageSingle(this.dockerClient, containerId);
     }
     
     /**

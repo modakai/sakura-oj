@@ -29,4 +29,24 @@ public interface CommonConstant {
      */
     String GLOBAL_CODE_DIR = WORKING_DIRECTORY + File.separator + "tmpCode";
 
+    /**
+     * 沙箱代码运行目录
+     */
+    String SAND_BOX_CODE_DIR = "/home/user/code";
+
+    /**
+     * 沙箱CPU个数
+     */
+    long SAND_BOX_CPU = 1L;
+
+    /**
+     * 沙箱运行时间限制
+     */
+   int EXECUTE_TIMEOUT_SECONDS = 5;
+
+    /**
+     * 沙箱内存限制
+     */
+   long MEMORY_LIMIT = 512 * 1024 * 1024L; // 512MB
+
 }
