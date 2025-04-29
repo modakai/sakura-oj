@@ -42,8 +42,8 @@
         </a-space>
       </div>
     </div>
-    
-    <div class="code-editor-content" :style="{ height: `${height}px` }" ref="editorContentRef">
+    <!-- :style="{ height: `${height}px` }" -->
+    <div class="code-editor-content"  ref="editorContentRef">
       <MonacoEditor
         v-model="code"
         :language="currentLanguage" 
