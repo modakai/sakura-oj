@@ -78,15 +78,11 @@
               </a-tag>
             </template>
           </a-table-column>
-          <a-table-column title="标签" data-index="tags" :width="200">
-            <template #cell="{ record }">
-              <a-space wrap>
-                <a-tag v-for="tag in record.tagsList" :key="tag.id" color="blue">
-                  {{ tag.name }}
-                </a-tag>
-              </a-space>
-            </template>
-          </a-table-column>
+          <a-table-column 
+            title="提交次数" 
+            data-index="submitNum" 
+            :width="100"
+          />
           <a-table-column 
             title="通过率" 
             data-index="acceptedNum" 
@@ -99,16 +95,7 @@
               {{ getAcceptRate(record) }}
             </template>
           </a-table-column>
-          <a-table-column 
-            title="提交次数" 
-            data-index="submitNum" 
-            :width="100"
-          />
-          <a-table-column 
-            title="通过次数" 
-            data-index="acceptedNum" 
-            :width="100"
-          />
+          
         </template>
       </a-table>
     </a-card>

@@ -206,6 +206,9 @@ public class RemoteJudgeService implements JudgeService {
             judgeResponses.add(judgeResponse);
         }
 
+        Problem updateProblem = new Problem();
+        updateProblem.setId(problemId);
+
         // 如果所有用例都通过，则题目提交通过
         if (countFlag == executeCodeSize) {
             updateProblemSubmit.setStatus(ProblemSubmitStatusEnum.ACCEPTED.getValue());
@@ -219,12 +222,7 @@ public class RemoteJudgeService implements JudgeService {
             successInfo.put("message", JudgeInfoMessageEnum.ACCEPTED.getText());
 
             updateProblemSubmit.setJudgeInfo(JSONUtil.toJsonStr(successInfo));
-
-            // 修改题目通过数
-            Problem updateProblem = new Problem();
-            updateProblem.setId(problemId);
             updateProblem.setAcceptedNum(problem.getAcceptedNum() + 1);
-            problemService.updateById(updateProblem);
         } else {
             updateProblemSubmit.setStatus(ProblemSubmitStatusEnum.FAILED.getValue());
 
@@ -244,7 +242,8 @@ public class RemoteJudgeService implements JudgeService {
             updateProblemSubmit.setJudgeInfo(JSONUtil.toJsonStr(extendedJudgeInfo));
         }
         submitService.updateById(updateProblemSubmit);
-
+        // 修改题目通过数
+        problemService.updateById(updateProblem);
         return judgeResponses;
     }
 }
