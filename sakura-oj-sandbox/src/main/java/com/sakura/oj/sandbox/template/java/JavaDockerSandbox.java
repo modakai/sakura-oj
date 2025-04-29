@@ -21,6 +21,7 @@ import com.sakura.oj.sandbox.utils.DockerMemoryUtils;
 import com.sakura.oj.sandbox.utils.ProcessUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StopWatch;
 
 import javax.annotation.Resource;
 import java.io.ByteArrayInputStream;
@@ -41,7 +42,7 @@ public class JavaDockerSandbox extends AbstractCodeSandbox {
     // 注入Docker客户端Bean
     @Resource
     private DockerClient dockerClient;
-    
+
     // 注入DockerMemoryUtils Bean
     @Resource
     private DockerMemoryUtils dockerMemoryUtils;
@@ -58,7 +59,7 @@ public class JavaDockerSandbox extends AbstractCodeSandbox {
     // 安全配置
     private static final List<String> BLACK_LIST = Arrays.asList("Files", "exec", "Runtime", "ProcessBuilder");
     private static final WordTree WORD_TREE;
-    
+
     static {
         WORD_TREE = new WordTree();
         WORD_TREE.addWords(BLACK_LIST);
@@ -77,10 +78,9 @@ public class JavaDockerSandbox extends AbstractCodeSandbox {
     }
 
     @Override
-    protected List<File> saveCodeToFile(String code, String workDir) {
+    protected File saveCodeToFile(String code, String workDir) {
         String codePath = workDir + File.separator + CODE_FILE_NAME;
-        File codeFile = FileUtil.writeString(code, codePath, StandardCharsets.UTF_8);
-        return List.of(codeFile);
+        return FileUtil.writeString(code, codePath, StandardCharsets.UTF_8);
     }
 
     @Override
@@ -89,83 +89,51 @@ public class JavaDockerSandbox extends AbstractCodeSandbox {
     }
 
     @Override
-    protected void compileCode(List<File> codeFiles, String workDir) throws Exception {
-        if (codeFiles.isEmpty()) {
+    protected void compileCode(File codeFiles, String workDir) throws Exception {
+        if (codeFiles == null) {
             throw new RuntimeException("代码文件不存在");
         }
-        
-        File javaFile = codeFiles.get(0);
-        
+
         // 构建编译命令
         String[] compileCommand = new String[COMPILE_CMD.length + 1];
         System.arraycopy(COMPILE_CMD, 0, compileCommand, 0, COMPILE_CMD.length);
-        compileCommand[COMPILE_CMD.length] = javaFile.getAbsolutePath();
-        
+        compileCommand[COMPILE_CMD.length] = codeFiles.getAbsolutePath();
+
         // 执行编译
         Process compileProcess = Runtime.getRuntime().exec(compileCommand);
         ExecuteMessage message = ProcessUtil.getExecuteMessage(compileProcess);
-        
+
         if (JudgeConstant.NORMAL_EXIT_CODE != message.getExitCode()) {
             throw new RuntimeException(message.getErrorMessage());
         }
-        
-        log.info("Java代码编译成功: {}", javaFile.getName());
+
+        log.info("Java代码编译成功: {}", codeFiles.getName());
     }
 
-    @Override
-    protected ExecutionResult runCode(List<File> codeFiles, String workDir, String input) throws Exception {
-        // 使用注入的DockerClient，无需创建和关闭
-        try {
-            // 创建并启动容器
-            String containerId = createAndStartContainer(workDir);
-            
-            try {
-                // 在容器中执行代码
-                return executeInContainer(containerId, input);
-            } finally {
-                // 清理容器
-                cleanupContainer(containerId);
-            }
-        } catch (Exception e) {
-            log.error("Docker执行代码时出错", e);
-            throw e;
-        }
-    }
-
-    @Override
-    protected void cleanupResources(String workDir) {
-        try {
-            if (FileUtil.exist(workDir)) {
-                FileUtil.del(workDir);
-                log.info("清理工作目录: {}", workDir);
-            }
-        } catch (Exception e) {
-            log.warn("清理资源时出错", e);
-        }
-    }
-    
     /**
      * 创建并启动Docker容器
      */
-    private String createAndStartContainer(String codeDirPath) {
+    @Override
+    protected String createAndStartContainer(String codeDirPath) {
         // 创建容器配置
         CreateContainerCmd containerCmd = dockerClient.createContainerCmd(DOCKER_IMAGE);
         HostConfig hostConfig = new HostConfig();
-        
+
         // 设置资源限制
         hostConfig.withMemory(CommonConstant.MEMORY_LIMIT);
         hostConfig.withCpuCount(CommonConstant.SAND_BOX_CPU);
         hostConfig.withCapAdd(Capability.SYS_PTRACE);
         hostConfig.withBinds(new Bind(codeDirPath, new Volume(CommonConstant.SAND_BOX_CODE_DIR)));
-        
+
         // 启用内存使用量统计
         hostConfig.withMemorySwappiness(0L);
         hostConfig.withOomKillDisable(true);
-        
+
         // 创建容器
+        String containerName = "java-sandbox-" + UUID.fastUUID();
         CreateContainerResponse createContainerResponse = containerCmd
                 .withHostConfig(hostConfig)
-                .withName("java-sandbox-" + UUID.fastUUID())
+                .withName(containerName)
                 .withEnv("TERM=xterm")
                 .withAttachStdin(true)
                 .withAttachStderr(true)
@@ -173,25 +141,25 @@ public class JavaDockerSandbox extends AbstractCodeSandbox {
                 .withTty(true)
                 .withNetworkDisabled(true) // 禁用网络访问
                 .exec();
-        
+
         String containerId = createContainerResponse.getId();
-        log.info("创建容器成功: {}", containerId);
-        
+        log.info("创建容器成功: id: {} name: {}", containerId, containerName);
+
         // 启动容器
         dockerClient.startContainerCmd(containerId).exec();
-        
+
         return containerId;
     }
-    
+
     /**
      * 在容器中执行代码
      */
-    private ExecutionResult executeInContainer(String containerId, String input) throws InterruptedException, IOException {
+    @Override
+    protected ExecutionResult runCode(String containerId, String input) throws InterruptedException, IOException {
         // 准备输入
         String[] inputArgs = input.split(" ");
         String formattedInput = StrUtil.join("\r\n", (Object) inputArgs) + "\r\n";
-        log.info("执行输入: {}", formattedInput);
-        
+
         // 创建命令
         ExecCreateCmdResponse execCmd = dockerClient.execCreateCmd(containerId)
                 .withCmd(RUN_CMD)
@@ -199,36 +167,31 @@ public class JavaDockerSandbox extends AbstractCodeSandbox {
                 .withAttachStdout(true)
                 .withAttachStderr(true)
                 .exec();
-        
+
         // 存储输出
         StringBuilder output = new StringBuilder();
         StringBuilder error = new StringBuilder();
-        
+        StopWatch stopWatch = new StopWatch();
         // 执行命令
         try (ByteArrayInputStream inputStream = new ByteArrayInputStream(formattedInput.getBytes())) {
+
+            stopWatch.start();
+
             dockerClient.execStartCmd(execCmd.getId())
                     .withStdIn(inputStream)
                     .exec(new DockerExecuteCallback(output, error))
                     .awaitCompletion(CommonConstant.EXECUTE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+
+            stopWatch.stop();
+
         }
-        
+        long executionTime = stopWatch.getLastTaskTimeMillis();
         // 获取内存使用情况 - 使用注入的实例方法
         long memoryUsageKb = dockerMemoryUtils.getMemoryUsageSingle(containerId);
         log.info("执行完成，内存使用: {}KB", memoryUsageKb);
-        
-        return new ExecutionResult(output.toString(), error.toString(), memoryUsageKb);
+        log.info("代码执行耗时: {}ms", executionTime);
+
+        return new ExecutionResult(output.toString(), error.toString(), memoryUsageKb, executionTime);
     }
-    
-    /**
-     * 清理容器
-     */
-    private void cleanupContainer(String containerId) {
-        try {
-            dockerClient.stopContainerCmd(containerId).exec();
-            dockerClient.removeContainerCmd(containerId).exec();
-            log.info("容器已停止并移除: {}", containerId);
-        } catch (Exception e) {
-            log.error("清理容器失败: {}", e.getMessage());
-        }
-    }
+
 } 
