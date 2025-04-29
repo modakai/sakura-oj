@@ -101,4 +101,4 @@ auth:
   includePath:
     - /**
 codesandbox:
-  type: example
+  type: remote

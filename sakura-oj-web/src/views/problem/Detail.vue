@@ -94,8 +94,14 @@
                       </div>
                     </div>
                     
+                    <!-- 显示编译错误或运行错误信息 -->
+                    <div v-if="latestSubmit.status === 3 && latestSubmit.judgeInfo?.errorType" class="error-message">
+                      <h4>{{ latestSubmit.judgeInfo.errorType }}</h4>
+                      <pre class="error-detail">{{ latestSubmit.judgeInfo.message }}</pre>
+                    </div>
+                    
                     <!-- 失败用例信息 -->
-                    <div v-if="latestSubmit.status === 3 && latestSubmit.judgeInfo?.failedCases?.length" class="failed-cases">
+                    <div v-else-if="latestSubmit.status === 3 && latestSubmit.judgeInfo?.failedCases?.length" class="failed-cases">
                       <div class="failed-cases-header">
                         <h4>失败用例信息:</h4>
                       </div>
@@ -698,5 +704,29 @@ onUnmounted(() => {
 
 .tab-content::-webkit-scrollbar-thumb:hover {
   background-color: var(--color-text-4);
+}
+
+.error-message {
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+.error-message h4 {
+  font-size: 14px;
+  color: var(--color-danger);
+  margin-bottom: 8px;
+}
+
+.error-detail {
+  background-color: var(--color-fill-2);
+  padding: 12px;
+  border-radius: 4px;
+  border-left: 3px solid var(--color-danger);
+  overflow-x: auto;
+  white-space: pre-wrap;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-text-1);
+  font-family: 'Fira Code', monospace;
 }
 </style> 

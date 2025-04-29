@@ -14,6 +14,7 @@ import com.github.dockerjava.api.model.HostConfig;
 import com.github.dockerjava.api.model.Volume;
 import com.sakura.oj.sandbox.constants.CommonConstant;
 import com.sakura.oj.sandbox.constants.JudgeConstant;
+import com.sakura.oj.sandbox.model.ExecuteMessage;
 import com.sakura.oj.sandbox.template.AbstractCodeSandbox;
 import com.sakura.oj.sandbox.utils.DockerExecuteCallback;
 import com.sakura.oj.sandbox.utils.DockerMemoryUtils;
@@ -70,7 +71,7 @@ public class JavaDockerSandbox extends AbstractCodeSandbox {
 
     @Override
     protected String prepareWorkDirectory() {
-        String workDir = GLOBAL_CODE_PATH + File.separator + System.currentTimeMillis() + File.separator + UUID.randomUUID();
+        String workDir = GLOBAL_CODE_PATH + File.separator + UUID.randomUUID();
         FileUtil.mkdir(workDir);
         return workDir;
     }
@@ -102,10 +103,10 @@ public class JavaDockerSandbox extends AbstractCodeSandbox {
         
         // 执行编译
         Process compileProcess = Runtime.getRuntime().exec(compileCommand);
-        com.sakura.oj.sandbox.model.ExecuteMessage message = ProcessUtil.getExecuteMessage(compileProcess);
+        ExecuteMessage message = ProcessUtil.getExecuteMessage(compileProcess);
         
         if (JudgeConstant.NORMAL_EXIT_CODE != message.getExitCode()) {
-            throw new RuntimeException(message.getMessage() != null ? message.getMessage() : "编译失败，未知错误");
+            throw new RuntimeException(message.getErrorMessage());
         }
         
         log.info("Java代码编译成功: {}", javaFile.getName());

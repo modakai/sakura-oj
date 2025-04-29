@@ -1,5 +1,6 @@
 package com.sakura.oj.sandbox.model;
 
+import com.sakura.oj.sandbox.enums.CodeSandBoxStatusEnums;
 import lombok.Data;
 
 import java.io.Serial;
@@ -16,6 +17,7 @@ public class ExecuteCodeResponse implements Serializable {
     private static final long serialVersionUID = 1L;
     /**
      * 执行代码的状态
+     * {@link CodeSandBoxStatusEnums}
      */
     private Integer status;
     /**
@@ -30,5 +32,5 @@ public class ExecuteCodeResponse implements Serializable {
     /**
      * 每个输入用例对应的运行信息
      */
-    private List<JudgeInfo> judgeInfoList;
+    private List<RunInfo> runInfoList;
 }

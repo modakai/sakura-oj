@@ -11,7 +11,7 @@ import java.util.Map;
  * 判题信息
  */
 @Data
-public class JudgeInfo implements Serializable {
+public class RunInfo implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -28,9 +28,4 @@ public class JudgeInfo implements Serializable {
      * 判题信息
      */
     private String message;
-
-    /**
-     * 失败用例列表，只有当提交失败时才有值
-     */
-    private List<Map<String, Object>> failedCases;
 }

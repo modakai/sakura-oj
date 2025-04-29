@@ -6,8 +6,7 @@ import com.sakura.oj.sandbox.CodeSandbox;
 import com.sakura.oj.sandbox.enums.CodeSandBoxStatusEnums;
 import com.sakura.oj.sandbox.model.ExecuteCodeRequest;
 import com.sakura.oj.sandbox.model.ExecuteCodeResponse;
-import com.sakura.oj.sandbox.model.JudgeInfo;
-import lombok.Getter;
+import com.sakura.oj.sandbox.model.RunInfo;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.LoggerFactory;
 import org.springframework.util.StopWatch;
@@ -65,7 +64,7 @@ public abstract class AbstractCodeSandbox implements CodeSandbox {
             // 4. 执行代码
             List<String> inputList = executeCodeRequest.getInputList();
             List<String> outputList = new ArrayList<>();
-            List<JudgeInfo> judgeInfoList = new ArrayList<>();
+            List<RunInfo> runInfoList = new ArrayList<>();
             
             try {
                 for (String input : inputList) {
@@ -80,18 +79,22 @@ public abstract class AbstractCodeSandbox implements CodeSandbox {
                     // 收集结果 - 标准化输出，去除尾部换行符
                     outputList.add(normalizeOutput(result.output()));
                     
-                    JudgeInfo judgeInfo = new JudgeInfo();
-                    judgeInfo.setTime(executionTime);
-                    judgeInfo.setMemory(result.memoryUsageKb());
+                    RunInfo runInfo = new RunInfo();
+                    runInfo.setTime(executionTime);
+                    runInfo.setMemory(result.memoryUsageKb());
                     if (result.hasError()) {
-                        judgeInfo.setMessage(result.errorMessage());
+                        // 如果有error，则什么代码存在错误，下面的用例也不需要运行，直接返回运行失败即可
+                        response.setStatus(CodeSandBoxStatusEnums.RUNTIME_ERROR.getValue());
+                        response.setMessage(result.errorMessage());
+                        response.setRunInfoList(runInfoList);
+                        return response;
                     }
-                    judgeInfoList.add(judgeInfo);
+                    runInfoList.add(runInfo);
                 }
                 
                 // 设置成功响应
                 response.setOutputList(outputList);
-                response.setJudgeInfoList(judgeInfoList);
+                response.setRunInfoList(runInfoList);
                 response.setStatus(CodeSandBoxStatusEnums.ACCEPTED.getValue());
                 response.setMessage("ACCEPTED");
                 

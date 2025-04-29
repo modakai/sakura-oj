@@ -24,7 +24,7 @@ public class SandboxController {
      * 执行代码
      *
      * @param executeCodeRequest 执行代码请求
-     * @return 执行结果
+     * @return 执行结果 {@link ExecuteCodeResponse}
      */
     @PostMapping("/execute")
     public ExecuteCodeResponse executeCode(@RequestBody ExecuteCodeRequest executeCodeRequest) {

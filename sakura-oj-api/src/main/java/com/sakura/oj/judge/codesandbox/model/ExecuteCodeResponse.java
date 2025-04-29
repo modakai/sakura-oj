@@ -29,5 +29,5 @@ public class ExecuteCodeResponse implements Serializable {
     /**
      * 判题信息
      */
-    private JudgeInfo judgeInfo;
+    private List<JudgeInfo> runInfoList;
 }
