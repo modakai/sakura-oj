@@ -51,5 +51,5 @@ public class ProblemAddRequest implements Serializable {
     /**
      * 标签列表 (传递标签的id)
      */
-    private List<Integer> tags;
+    private List<Long> tags;
 }

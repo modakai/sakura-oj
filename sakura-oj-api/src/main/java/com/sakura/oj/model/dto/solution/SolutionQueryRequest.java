@@ -1,4 +1,4 @@
-package com.sakura.oj.model.dto.problem;
+package com.sakura.oj.model.dto.solution;
 
 import com.sakura.oj.common.PageRequest;
 import lombok.Data;

@@ -2,7 +2,7 @@ package com.sakura.oj.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.sakura.oj.model.dto.problem.SolutionQueryRequest;
+import com.sakura.oj.model.dto.solution.SolutionQueryRequest;
 import com.sakura.oj.model.entity.ProblemSolution;
 import com.sakura.oj.model.vo.ProblemSolutionVo;
 import org.apache.ibatis.annotations.Param;

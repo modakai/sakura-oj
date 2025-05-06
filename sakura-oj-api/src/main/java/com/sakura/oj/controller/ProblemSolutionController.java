@@ -1,24 +1,30 @@
 package com.sakura.oj.controller;
 
+import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.sakura.oj.common.BaseResponse;
 import com.sakura.oj.common.ErrorCode;
 import com.sakura.oj.common.ResultUtils;
+import com.sakura.oj.exception.BusinessException;
 import com.sakura.oj.exception.ThrowUtils;
-import com.sakura.oj.model.dto.problem.SolutionQueryRequest;
+import com.sakura.oj.model.dto.solution.SolutionAddRequest;
+import com.sakura.oj.model.dto.solution.SolutionQueryRequest;
 import com.sakura.oj.model.entity.ProblemSolution;
+import com.sakura.oj.model.entity.SolutionTag;
 import com.sakura.oj.model.entity.User;
 import com.sakura.oj.model.vo.ProblemSolutionVo;
 import com.sakura.oj.service.ProblemSolutionService;
+import com.sakura.oj.service.SolutionTagService;
 import com.sakura.oj.service.UserService;
+import com.sakura.oj.utils.UserHolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import javax.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -38,16 +44,16 @@ public class ProblemSolutionController {
 
     private final UserService userService;
 
+    private final SolutionTagService solutionTagService;
+
     /**
      * 分页获取题目列表（封装类）
      *
      * @param solutionQueryRequest {@link SolutionQueryRequest}
-     * @param request              请求
      * @return {@link BaseResponse}<{@link Page<ProblemSolution>}>
      */
     @PostMapping("/list/page/vo")
-    public BaseResponse<Page<ProblemSolutionVo>> listProblemVOByPage(@RequestBody SolutionQueryRequest solutionQueryRequest,
-                                                                     HttpServletRequest request) {
+    public BaseResponse<Page<ProblemSolutionVo>> listProblemVOByPage(@RequestBody SolutionQueryRequest solutionQueryRequest) {
         long current = solutionQueryRequest.getCurrent();
         long size = solutionQueryRequest.getPageSize();
         // 限制爬虫
@@ -77,6 +83,39 @@ public class ProblemSolutionController {
         });
 
         return ResultUtils.success(problemPage);
+    }
+
+    /**
+     * 发布题解
+     *
+     * @param addRequest {@link SolutionAddRequest}
+     * @return 题解的id
+     */
+    @PostMapping("/plush")
+    public BaseResponse<Long> addSolution(@RequestBody @Validated SolutionAddRequest addRequest) {
+        ProblemSolution problemSolution = new ProblemSolution();
+        BeanUtil.copyProperties(addRequest, problemSolution);
+        Long userId = UserHolder.getUserId();
+        problemSolution.setUserId(userId);
+        boolean solutionSave = problemSolutionService.save(problemSolution);
+        if (!solutionSave) {
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, "题解发布失败");
+        }
+        Long problemSolutionId = problemSolution.getId();
+        log.info("用户 {} 发表了题解 {}", userId, problemSolution.getTitle());
+        // 写入标签
+        List<Long> tags = addRequest.getTags();
+        List<SolutionTag> solutionTagList = tags.stream().map(tagId -> {
+            SolutionTag solutionTag = new SolutionTag();
+            solutionTag.setTagId(tagId);
+            solutionTag.setSolutionId(problemSolutionId);
+            return solutionTag;
+        }).toList();
+        boolean tagSave = solutionTagService.saveBatch(solutionTagList);
+        if (!tagSave) {
+            throw new BusinessException(ErrorCode.OPERATION_ERROR);
+        }
+        return ResultUtils.success(problemSolutionId);
     }
 
 }

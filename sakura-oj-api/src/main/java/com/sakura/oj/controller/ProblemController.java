@@ -16,6 +16,7 @@ import com.sakura.oj.model.dto.problem.ProblemQueryRequest;
 import com.sakura.oj.model.dto.problem.ProblemUpdateRequest;
 import com.sakura.oj.model.entity.Problem;
 import com.sakura.oj.model.entity.ProblemJudgeCase;
+import com.sakura.oj.model.entity.ProblemTag;
 import com.sakura.oj.model.enums.DifficultyEnum;
 import com.sakura.oj.model.enums.ProblemStatusEnum;
 import com.sakura.oj.model.vo.LoginUserVO;
@@ -82,6 +83,19 @@ public class ProblemController {
         // 写入数据库
         boolean result = problemService.save(problem);
         ThrowUtils.throwIf(!result, ErrorCode.OPERATION_ERROR);
+
+        // 写入标签
+        List<Long> tags = problemAddRequest.getTags();
+        List<ProblemTag> tagList = tags.stream().map(tagId -> {
+            ProblemTag problemTag = new ProblemTag();
+            problemTag.setTagId(tagId);
+            problemTag.setProblemId(problem.getId());
+            return problemTag;
+        }).toList();
+        boolean tagSave = problemTagService.saveBatch(tagList);
+        if (!tagSave) {
+            throw new BusinessException(ErrorCode.OPERATION_ERROR);
+        }
 
         List<JudgeCaseAddRequest> judgeCaseList = problemAddRequest.getJudgeCaseList();
         judgeCaseService.saveBatch(judgeCaseList, problem.getId());

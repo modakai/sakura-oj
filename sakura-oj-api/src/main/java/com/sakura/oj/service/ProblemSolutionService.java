@@ -2,7 +2,7 @@ package com.sakura.oj.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.sakura.oj.model.dto.problem.SolutionQueryRequest;
+import com.sakura.oj.model.dto.solution.SolutionQueryRequest;
 import com.sakura.oj.model.entity.ProblemSolution;
 import com.sakura.oj.model.vo.ProblemSolutionVo;
 
