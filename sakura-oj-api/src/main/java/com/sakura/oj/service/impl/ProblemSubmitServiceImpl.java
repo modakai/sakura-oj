@@ -175,6 +175,17 @@ public class ProblemSubmitServiceImpl extends ServiceImpl<ProblemSubmitMapper, P
         }};
     }
 
+    @Override
+    public boolean checkPass(Long problemId, Long userId) {
+        SubmitQueryRequest submitQueryRequest = new SubmitQueryRequest();
+        submitQueryRequest.setStatus(ProblemSubmitStatusEnum.ACCEPTED.getValue());
+        submitQueryRequest.setProblemId(problemId);
+        LambdaQueryWrapper<ProblemSubmit> queryWrapper = getQueryWrapper(submitQueryRequest);
+        queryWrapper.eq(ProblemSubmit::getUserId, userId);
+        long count = this.count(queryWrapper);
+        return count > 0;
+    }
+
 }
 
 

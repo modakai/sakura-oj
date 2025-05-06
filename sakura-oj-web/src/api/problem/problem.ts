@@ -65,3 +65,12 @@ export function unpublishProblemApi(id: number) {
 export const getProblemListPageVoApi = (params: API.ProblemQueryRequest) => {
   return usePost<API.ProblemVOPage, API.ProblemQueryRequest>('/problem/list/page/vo', params)
 } 
+
+/**
+ * 检查用户是否通过题目
+ * @param params {problemId:number} 用户id
+ * @returns true or false
+ */
+export const checkProblemPassApi = (params:{problemId:number}) => {
+  return useGet<boolean>(`/problem/check/pass/${params.problemId}`)
+}

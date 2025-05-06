@@ -45,8 +45,11 @@
               <a-tab-pane key="solutions">
                 <template #title><icon-book /> 题解</template>
                 <div class="tab-content solutions-container">
-                  <!--  -->
-                  <p>该功能正在开发中...</p>
+                  <SolutionList 
+                    ref="solutionListRef"
+                    :problem-id="problemId"
+                    @load-solutions="handleLoadSolutions"
+                  />
                 </div>
               </a-tab-pane>
 
@@ -176,6 +179,8 @@ import {
 } from '@arco-design/web-vue/es/icon'
 import { Tag, Message } from '@arco-design/web-vue'
 import { problemSubmitApi, getSubmitDetailApi, getSubmitListPageVoApi } from '@/api/problem/submit'
+import SolutionList from '@/components/SolutionList.vue'
+import { getSolutionListPageVoApi } from '@/api/problem/solution'
 
 // -------- 路由和状态 --------
 const route = useRoute()
@@ -238,6 +243,8 @@ const submitRecordColumns = [
 ]
 
 const submitRecords = ref<API.Problem.SubmitVo[]>([])
+
+const solutionListRef = ref<InstanceType<typeof SolutionList> | null>(null)
 
 const calculateHeights = () => {
   nextTick(() => {
@@ -329,6 +336,11 @@ const handleLanguageChange = (language: string) => {
 const handleTabChange = (key: string) => {
   if (key === 'submissions') {
     fetchSubmitRecords()
+  } else if (key === 'solutions') {
+    // 延迟一下，确保组件已经加载
+    nextTick(() => {
+      solutionListRef.value?.fetchSolutions()
+    })
   }
 }
 
@@ -445,6 +457,22 @@ const submitCode = debounce(async () => {
 const runCode = () => {
   // 功能暂未实现，按钮已禁用
   console.log('运行代码功能待实现')
+}
+
+// 处理加载题解列表
+const handleLoadSolutions = async (params: API.Problem.SolutionQueryRequest) => {
+  try {
+    const res = await getSolutionListPageVoApi(params)
+    if (res && res.data && res.code === 0) {
+      solutionListRef.value?.updateSolutionData({
+        records: res.data.records,
+        total: Number(res.data.total)
+      })
+    }
+  } catch (error) {
+    console.error('获取题解列表失败', error)
+    Message.error('获取题解列表失败')
+  }
 }
 
 // -------- 生命周期钩子 --------
@@ -753,8 +781,13 @@ onUnmounted(() => {
   display: flex;
   padding: 0 !important;
   color: var(--color-text-3);
+  width: 100%;
+  overflow: auto; /* 添加滚动 */
 }
 
+.solutions-container {
+  flex-direction: column;
+}
 
 :deep(.arco-tabs-nav-type-line .arco-tabs-tab) {
   margin: 0 16px;

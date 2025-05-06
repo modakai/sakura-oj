@@ -126,4 +126,20 @@ public class ProblemSubmitController {
         return ResultUtils.success(submitVo);
     }
 
+    /**
+     * 校验是否通过了当前题目
+     *
+     * @param problemId 题目id
+     * @return true or false
+     */
+    @GetMapping("check/pass/{problemId}")
+    public BaseResponse<Boolean> checkPass(@PathVariable("problemId") Long problemId) {
+        if (problemId == null) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR);
+        }
+        Long userId = UserHolder.getUserId();
+        boolean result = problemSubmitService.checkPass(problemId, userId);
+        return ResultUtils.success(result);
+    }
+
 }

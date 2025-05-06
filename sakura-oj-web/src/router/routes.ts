@@ -96,5 +96,16 @@ export const routes: RouteRecordRaw[] = [
       isLogin: false,
       hidden: true
     }
+  },
+  // 发布题解页面路由
+  {
+    path: '/problem/solution/publish',
+    name: 'solutionPublish',
+    component: () => import('@/views/problem/SolutionPublish.vue'),
+    meta: { 
+      title: '发布题解', 
+      isLogin: true,
+      hidden: true
+    }
   }
 ]

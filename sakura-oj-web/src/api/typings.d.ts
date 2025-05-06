@@ -271,6 +271,45 @@ declare namespace API {
       status?: number
       language?: string
     }
+
+    interface SolutionVo {
+      id: string
+      problemId: string
+      userId: string
+      username: string
+      avatar: string
+      title: string
+      content: string
+      createTime: string
+    }
+
+    interface SolutionVoPage {
+      records: SolutionVo[];
+      total: number;
+      size: number;
+      current: number;
+      orders: OrderItem[];
+      optimizeCountSql: boolean;
+      searchCount: boolean;
+      optimizeJoinOfCountSql: boolean;
+      maxLimit: number;
+      countId: string;
+    }
+
+    interface SolutionQueryRequest {
+      id?: number
+      problemId: number
+      title?: string
+      language?: string
+      tags?: number[]
+    }
+
+    interface SolutionAddRequest {
+      problemId: number
+      title: string
+      content: string
+      tags?: number[]
+    }
   }
 
   // 为了向后兼容，保留原有的类型引用方式

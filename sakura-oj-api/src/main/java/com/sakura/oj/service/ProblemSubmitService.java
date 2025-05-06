@@ -47,4 +47,13 @@ public interface ProblemSubmitService extends IService<ProblemSubmit> {
      * @return 分页结果
      */
     Page<ProblemSubmitVo> getProblemSubmitVOPage(Page<ProblemSubmit> problemPage);
+
+    /**
+     * 判断提交是否通过
+     *
+     * @param problemId 题目id
+     * @param userId    用户id
+     * @return 是否通过
+     */
+    boolean checkPass(Long problemId, Long userId);
 }

@@ -1,6 +1,7 @@
 package com.sakura.oj.controller;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.sakura.oj.common.BaseResponse;
 import com.sakura.oj.common.ErrorCode;
@@ -19,6 +20,7 @@ import com.sakura.oj.service.UserService;
 import com.sakura.oj.utils.UserHolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -91,7 +93,8 @@ public class ProblemSolutionController {
      * @param addRequest {@link SolutionAddRequest}
      * @return 题解的id
      */
-    @PostMapping("/plush")
+    @PostMapping("/publish")
+    @Transactional(rollbackFor = Exception.class)
     public BaseResponse<Long> addSolution(@RequestBody @Validated SolutionAddRequest addRequest) {
         ProblemSolution problemSolution = new ProblemSolution();
         BeanUtil.copyProperties(addRequest, problemSolution);
@@ -105,15 +108,17 @@ public class ProblemSolutionController {
         log.info("用户 {} 发表了题解 {}", userId, problemSolution.getTitle());
         // 写入标签
         List<Long> tags = addRequest.getTags();
-        List<SolutionTag> solutionTagList = tags.stream().map(tagId -> {
-            SolutionTag solutionTag = new SolutionTag();
-            solutionTag.setTagId(tagId);
-            solutionTag.setSolutionId(problemSolutionId);
-            return solutionTag;
-        }).toList();
-        boolean tagSave = solutionTagService.saveBatch(solutionTagList);
-        if (!tagSave) {
-            throw new BusinessException(ErrorCode.OPERATION_ERROR);
+        if (tags != null && CollUtil.isNotEmpty(tags)) {
+            List<SolutionTag> solutionTagList = tags.stream().map(tagId -> {
+                SolutionTag solutionTag = new SolutionTag();
+                solutionTag.setTagId(tagId);
+                solutionTag.setSolutionId(problemSolutionId);
+                return solutionTag;
+            }).toList();
+            boolean tagSave = solutionTagService.saveBatch(solutionTagList);
+            if (!tagSave) {
+                throw new BusinessException(ErrorCode.OPERATION_ERROR);
+            }
         }
         return ResultUtils.success(problemSolutionId);
     }
