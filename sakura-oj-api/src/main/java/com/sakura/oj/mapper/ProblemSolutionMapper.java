@@ -1,7 +1,11 @@
 package com.sakura.oj.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.sakura.oj.model.dto.problem.SolutionQueryRequest;
 import com.sakura.oj.model.entity.ProblemSolution;
+import com.sakura.oj.model.vo.ProblemSolutionVo;
+import org.apache.ibatis.annotations.Param;
 
 /**
  * @author Sakura
@@ -11,6 +15,14 @@ import com.sakura.oj.model.entity.ProblemSolution;
  */
 public interface ProblemSolutionMapper extends BaseMapper<ProblemSolution> {
 
+    /**
+     * 分页查询题解
+     *
+     * @param page                 分页
+     * @param solutionQueryRequest 查询条件
+     * @return 分页
+     */
+    Page<ProblemSolutionVo> listProblemSolutionVoByPage(@Param("page") Page<ProblemSolutionVo> page, @Param("query") SolutionQueryRequest solutionQueryRequest);
 }
 
 
