@@ -226,6 +226,13 @@ declare namespace API {
       time: number
       memory: number
       message: string
+      failedCases?: Array<{
+        caseIndex: number
+        input: string
+        expectedOutput: string
+        actualOutput: string
+        reason: string
+      }>
     }
 
     interface SubmitVo {
@@ -233,18 +240,7 @@ declare namespace API {
       problemId: number
       language: string
       code: string
-      judgeInfo: {
-        time: number
-        memory: number
-        message: string
-        failedCases?: Array<{
-          caseIndex: number
-          input: string
-          expectedOutput: string
-          actualOutput: string
-          reason: string
-        }>
-      }
+      judgeInfo: JudgeInfo
       status: number
     }
 

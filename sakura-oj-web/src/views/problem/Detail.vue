@@ -1,6 +1,6 @@
 <template>
   <div class="problem-detail-layout">
-    <a-spin :loading="loading" tip="加载中..." style="width: 100%; height: 100%;">
+    <a-spin :loading="loading" tip="加载中..." style="width: 100%; height: 100%">
       <a-split
         v-if="problem"
         class="problem-split"
@@ -9,10 +9,9 @@
         max="0.75"
         v-model:size="splitSize"
       >
-
         <template #first>
           <div class="left-pane">
-            <a-tabs default-active-key="problem" type="line" class="problem-tabs">
+            <a-tabs default-active-key="problem" type="line" class="problem-tabs" @change="handleTabChange">
               <a-tab-pane key="problem">
                 <template #title><icon-file /> 题目描述</template>
                 <div class="tab-content">
@@ -34,7 +33,7 @@
                       </a-tag>
                     </div>
                   </div>
-                  
+
                   <a-divider margin="0" />
 
                   <div class="problem-description">
@@ -44,16 +43,18 @@
               </a-tab-pane>
 
               <a-tab-pane key="solutions">
-                 <template #title><icon-book /> 题解</template>
+                <template #title><icon-book /> 题解</template>
                 <div class="tab-content solutions-container">
+                  <!--  -->
                   <p>该功能正在开发中...</p>
                 </div>
               </a-tab-pane>
-              
+
               <a-tab-pane key="submissions">
                 <template #title><icon-history /> 提交记录</template>
-                 <div class="tab-content submissions-container">
-                  <p>该功能正在开发中...</p>
+                <div class="tab-content submissions-container">
+                  <!-- 用组件来显示，提交记录 -->
+                  <a-table :columns="submitRecordColumns" :data="submitRecords" :pagination="false" />
                 </div>
               </a-tab-pane>
             </a-tabs>
@@ -67,15 +68,20 @@
               v-model="editorCode"
               :language="selectedLanguage"
               :height="editorHeight"
-              :options="{ minimap: { enabled: false } }" 
+              :options="{ minimap: { enabled: false } }"
               @language-change="handleLanguageChange"
             />
             <div class="editor-footer">
               <a-button @click="runCode" disabled>
                 <template #icon><icon-play-arrow /></template>运行
               </a-button>
-              <a-button type="primary" @click="submitCode" :loading="submitting" :disabled="submitting">
-                 <template #icon><icon-check /></template>提交
+              <a-button
+                type="primary"
+                @click="submitCode"
+                :loading="submitting"
+                :disabled="submitting"
+              >
+                <template #icon><icon-check /></template>提交
               </a-button>
             </div>
             <!-- 运行/提交结果显示区域 -->
@@ -93,20 +99,37 @@
                         <span>内存消耗: {{ latestSubmit.judgeInfo?.memory || 0 }} KB</span>
                       </div>
                     </div>
-                    
+
                     <!-- 显示编译错误或运行错误信息 -->
-                    <div v-if="latestSubmit.status === 3 && latestSubmit.judgeInfo?.errorType" class="error-message">
+                    <div
+                      v-if="latestSubmit.status === 3 && latestSubmit.judgeInfo?.errorType"
+                      class="error-message"
+                    >
                       <h4>{{ latestSubmit.judgeInfo.errorType }}</h4>
                       <pre class="error-detail">{{ latestSubmit.judgeInfo.message }}</pre>
                     </div>
-                    
+
                     <!-- 失败用例信息 -->
-                    <div v-else-if="latestSubmit.status === 3 && latestSubmit.judgeInfo?.failedCases?.length" class="failed-cases">
+                    <div
+                      v-else-if="
+                        latestSubmit.status === 3 && latestSubmit.judgeInfo?.failedCases?.length
+                      "
+                      class="failed-cases"
+                    >
                       <div class="failed-cases-header">
                         <h4>失败用例信息:</h4>
                       </div>
-                      <div v-for="(failedCase, index) in latestSubmit.judgeInfo.failedCases" :key="index" class="case-item">
-                        <h4>用例 #{{ failedCase.caseIndex + 1 }} <a-tag :color="failedCaseColor(failedCase)">{{ failedCase.reason }}</a-tag></h4>
+                      <div
+                        v-for="(failedCase, index) in latestSubmit.judgeInfo.failedCases"
+                        :key="index"
+                        class="case-item"
+                      >
+                        <h4>
+                          用例 #{{ failedCase.caseIndex + 1 }}
+                          <a-tag :color="failedCaseColor(failedCase)">{{
+                            failedCase.reason
+                          }}</a-tag>
+                        </h4>
                         <div class="case-content">
                           <div class="case-input">
                             <strong>输入:</strong>
@@ -136,14 +159,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, nextTick, onUnmounted } from 'vue'
+import { ref, computed, onMounted, nextTick, onUnmounted, h } from 'vue'
 import { useRoute } from 'vue-router'
 import { useEditorStore } from '@/stores/editor.ts'
 import { getProblemVoByIdApi } from '@/api/problem/problem'
 import CodeEditor from '@/components/CodeEditor.vue'
 import MarkdownViewer from '@/components/MarkdownViewer.vue'
 // import type { ProblemVO } from '@/api/problem/typing' // Remove or comment out this line
-import { 
+import {
   IconFile,
   IconBook,
   IconHistory,
@@ -151,9 +174,8 @@ import {
   IconCheck,
   IconLoading
 } from '@arco-design/web-vue/es/icon'
-import { problemSubmitApi, getSubmitDetailApi } from '@/api/problem/submit'
-import { Message } from '@arco-design/web-vue'
-
+import { Tag, Message } from '@arco-design/web-vue'
+import { problemSubmitApi, getSubmitDetailApi, getSubmitListPageVoApi } from '@/api/problem/submit'
 
 // -------- 路由和状态 --------
 const route = useRoute()
@@ -174,23 +196,73 @@ const splitSize = ref(0.5) // 分割面板比例
 const splitHeight = ref('100%') // 使用100%而非固定高度
 const editorHeight = ref(400) // 编辑器初始高度
 
+// -------- 提交记录相关 --------
+const submitRecordColumns = [
+  {
+    title: '状态',
+    dataIndex: 'status',
+    ellipsis: true,
+    tooltip: true,
+    width: 100,
+    render: ({record}: {record: API.Problem.SubmitVo}) => {
+      if (record.status === 1) {
+        return h(Tag, { color: 'blue' }, () => '判题中')
+      } else if (record.status === 2) {
+        return h(Tag, { color: 'green' }, () => '通过')
+      } else if (record.status === 3) {
+        return h(Tag, { color: 'red' }, () => '失败')
+      } else {
+        return h(Tag, { color: 'gray' }, () => '待判题')
+      }
+    }
+  },
+  {
+    title: '语言',
+    dataIndex: 'language',
+    ellipsis: true,
+    width: 100
+  },
+  {
+    title: '执行时间 (ms)',
+    dataIndex: 'judgeInfo.time',
+    ellipsis: true,
+    width: 150
+  },
+  {
+    title: '内存 (KB)',
+    dataIndex: 'judgeInfo.memory',
+    ellipsis: true,
+    tooltip: { position: 'left' },
+    width: 100
+  }
+]
+
+const submitRecords = ref<API.Problem.SubmitVo[]>([])
+
 const calculateHeights = () => {
   nextTick(() => {
     // 动态计算编辑器高度
     const rightPaneElement = document.querySelector('.right-pane')
     if (rightPaneElement) {
-      const rightPanePaddingTop = parseFloat(getComputedStyle(rightPaneElement).paddingTop) || 0;
-      const rightPanePaddingBottom = parseFloat(getComputedStyle(rightPaneElement).paddingBottom) || 0;
+      const rightPanePaddingTop = parseFloat(getComputedStyle(rightPaneElement).paddingTop) || 0
+      const rightPanePaddingBottom =
+        parseFloat(getComputedStyle(rightPaneElement).paddingBottom) || 0
       const editorFooterElement = document.querySelector('.editor-footer')
       const resultAreaElement = document.querySelector('.result-area')
       const editorFooterHeight = editorFooterElement?.clientHeight || 60
       const resultAreaHeight = resultAreaElement?.clientHeight || 100
-      const rightPaneHeight = rightPaneElement.clientHeight;
-      
-      const calculatedHeight = rightPaneHeight - rightPanePaddingTop - rightPanePaddingBottom - editorFooterHeight - resultAreaHeight - 10 // 减去一些边距
+      const rightPaneHeight = rightPaneElement.clientHeight
+
+      const calculatedHeight =
+        rightPaneHeight -
+        rightPanePaddingTop -
+        rightPanePaddingBottom -
+        editorFooterHeight -
+        resultAreaHeight -
+        10 // 减去一些边距
       editorHeight.value = Math.max(200, calculatedHeight) // 最小高度200px
     }
-  });
+  })
 }
 
 // -------- 计算属性 --------
@@ -199,7 +271,7 @@ const difficultyColor = computed(() => {
   const map: Record<string, string> = {
     EASY: 'green',
     MEDIUM: 'orange',
-    HARD: 'red',
+    HARD: 'red'
   }
   return map[problem.value.difficulty] || 'blue'
 })
@@ -209,7 +281,7 @@ const difficultyText = computed(() => {
   const map: Record<string, string> = {
     EASY: '简单',
     MEDIUM: '中等',
-    HARD: '困难',
+    HARD: '困难'
   }
   return map[problem.value.difficulty] || problem.value.difficulty
 })
@@ -217,9 +289,7 @@ const difficultyText = computed(() => {
 const acceptedRate = computed(() => {
   if (!problem.value || !problem.value.submitNum) return '0.0%'
   const { submitNum, acceptedNum } = problem.value
-  return submitNum > 0
-    ? `${((acceptedNum / submitNum) * 100).toFixed(1)}%`
-    : '0.0%'
+  return submitNum > 0 ? `${((acceptedNum / submitNum) * 100).toFixed(1)}%` : '0.0%'
 })
 
 // -------- API 调用 --------
@@ -229,7 +299,6 @@ const fetchProblemDetail = async () => {
     const res = await getProblemVoByIdApi(problemId.value)
     if (res.code === 0 && res.data) {
       problem.value = res.data
-      // TODO: 根据用户上次提交记录或默认设置初始化 editorCode 和 selectedLanguage
       editorCode.value = ``
     } else {
       console.error('获取题目详情失败:', res.message)
@@ -243,11 +312,24 @@ const fetchProblemDetail = async () => {
   }
 }
 
+const fetchSubmitRecords = async () => {
+  const res = await getSubmitListPageVoApi({
+    problemId: problemId.value,
+  })
+  if (res.code === 0 && res.data) {
+    submitRecords.value = res.data.records
+  }
+}
+
 // -------- 事件处理 --------
 const handleLanguageChange = (language: string) => {
   selectedLanguage.value = language
-  // 可以在这里加载不同语言的模板代码
-  console.log('Language changed to:', language)
+}
+
+const handleTabChange = (key: string) => {
+  if (key === 'submissions') {
+    fetchSubmitRecords()
+  }
 }
 
 // 添加防抖功能
@@ -268,25 +350,28 @@ let pollTimer: number | null = null
 // 判断结果状态的样式
 const resultClass = computed(() => {
   if (!latestSubmit.value) return ''
-  
-  switch(latestSubmit.value.status) {
-    case 2: return 'success'
-    case 3: return 'error'
-    default: return ''
+
+  switch (latestSubmit.value.status) {
+    case 2:
+      return 'success'
+    case 3:
+      return 'error'
+    default:
+      return ''
   }
 })
 
 // 获取状态文本
 const resultStatusText = computed(() => {
   if (!latestSubmit.value) return ''
-  
+
   const statusMap: Record<number, string> = {
     0: '等待判题',
     1: '判题中',
     2: '通过',
     3: '失败'
   }
-  
+
   return statusMap[latestSubmit.value.status] || '未知状态'
 })
 
@@ -294,44 +379,44 @@ const resultStatusText = computed(() => {
 const failedCaseColor = (failedCase: any) => {
   const reason = failedCase.reason
   if (reason.includes('内存')) return 'orange'
-  if (reason.includes('超时')) return 'yellow' 
+  if (reason.includes('超时')) return 'yellow'
   return 'red'
 }
 
 // 提交代码实现
 const submitCode = debounce(async () => {
   if (submitting.value) return // 防止重复提交
-  
+
   submitting.value = true
   judging.value = true
   judgingMessage.value = '正在提交代码...'
-  
+
   // 清除之前的轮询
   if (pollTimer) {
     clearInterval(pollTimer)
     pollTimer = null
   }
-  
+
   try {
     // 提交代码
     const res = await problemSubmitApi({
-      language: selectedLanguage.value, 
-      code: editorCode.value, 
+      language: selectedLanguage.value,
+      code: editorCode.value,
       problemId: problemId.value
     } as API.Problem.ProblemSubmitRequest)
-    
+
     judgingMessage.value = '代码已提交，正在判题中...'
-    
+
     // 提交记录的id
     const submitId = res.data
-    
+
     // 轮询判题结果
     pollTimer = window.setInterval(async () => {
       try {
         const submitRes = await getSubmitDetailApi(Number(submitId))
         if (submitRes.code === 0 && submitRes.data) {
           latestSubmit.value = submitRes.data
-          
+
           // 判断是否结束
           if (submitRes.data.status === 2 || submitRes.data.status === 3) {
             // 判题完成
@@ -339,7 +424,7 @@ const submitCode = debounce(async () => {
             pollTimer = null
             judging.value = false
             judgingMessage.value = ''
-            
+
             // 显示结果提示
             const isSuccess = submitRes.data.status === 2
             Message[isSuccess ? 'success' : 'error'](isSuccess ? '提交成功' : '提交失败')
@@ -349,10 +434,9 @@ const submitCode = debounce(async () => {
         console.error('轮询判题结果失败:', error)
       }
     }, 1000) // 每秒轮询一次
-    
   } catch (error: any) {
     judging.value = false
-    Message.error(error.message || "提交失败")
+    Message.error(error.message || '提交失败')
   } finally {
     submitting.value = false
   }
@@ -381,13 +465,13 @@ onUnmounted(() => {
 
 <style scoped>
 .problem-detail-layout {
-  height: 768px;  /* 修改为100%而不是固定高度 */
+  height: 768px; /* 修改为100%而不是固定高度 */
   overflow: hidden;
   background-color: var(--color-bg-1);
 }
 
 .problem-split {
-  height: 100%;  /* 修改为100%而不是固定高度 */
+  height: 100%; /* 修改为100%而不是固定高度 */
   border: none; /* 移除默认边框 */
   min-height: 760px;
 }
@@ -396,7 +480,8 @@ onUnmounted(() => {
   height: auto;
 }
 
-.left-pane, .right-pane {
+.left-pane,
+.right-pane {
   height: 100%;
   overflow: hidden; /* 父级隐藏溢出 */
   display: flex;
@@ -420,7 +505,7 @@ onUnmounted(() => {
 }
 
 .problem-tabs :deep(.arco-tabs-nav) {
-    padding: 0 16px;
+  padding: 0 16px;
 }
 
 .problem-tabs :deep(.arco-tabs-content) {
@@ -639,7 +724,8 @@ onUnmounted(() => {
   font-size: 12px;
 }
 
-.case-input, .case-output {
+.case-input,
+.case-output {
   margin-bottom: 8px;
 }
 
@@ -665,14 +751,14 @@ onUnmounted(() => {
 .submissions-container {
   min-height: 300px;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  padding: 0 !important;
   color: var(--color-text-3);
 }
 
+
 :deep(.arco-tabs-nav-type-line .arco-tabs-tab) {
-    margin: 0 16px;
-    padding: 10px 0;
+  margin: 0 16px;
+  padding: 10px 0;
 }
 
 :deep(.arco-tabs-nav-type-line .arco-tabs-tab-title) {
@@ -680,7 +766,7 @@ onUnmounted(() => {
 }
 
 :deep(.arco-tabs-content) {
-    padding-top: 0 !important;
+  padding-top: 0 !important;
 }
 
 :deep(.arco-tabs-pane) {
@@ -729,4 +815,4 @@ onUnmounted(() => {
   color: var(--color-text-1);
   font-family: 'Fira Code', monospace;
 }
-</style> 
+</style>
