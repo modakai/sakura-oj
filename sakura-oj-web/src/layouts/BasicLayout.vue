@@ -20,7 +20,7 @@ const { breakpoint, isMobile, isTablet, isDesktop } = useBreakpoint();
           <router-view></router-view>
         </div>
       </a-layout-content>
-      <a-layout-footer class="footer">© 2024 Sakura OJ. All rights reserved.</a-layout-footer>
+      <!-- <a-layout-footer class="footer">© 2024 Sakura OJ. All rights reserved.</a-layout-footer> -->
     </a-layout>
   </div>
 </template>

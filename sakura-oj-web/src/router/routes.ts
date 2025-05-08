@@ -38,12 +38,6 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/views/Login.vue'),
     meta: { title: '登录', isLogin: false, hidden: true }
   },
-  {
-    path: '/editor',
-    name: 'editor',
-    component: () => import('@/views/EditorDemo.vue'),
-    meta: { title: '代码编辑器', isLogin: false }
-  },
   // 管理员题目管理路由
   {
     path: '/admin/problem',
