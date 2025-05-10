@@ -272,9 +272,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.problem-admin-container {
-  padding: 20px;
-}
 
 .general-card {
   margin-bottom: 20px;

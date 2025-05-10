@@ -263,9 +263,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.problem-container {
-  padding: 20px;
-}
 
 .problem-card {
   min-height: calc(100vh - 40px);

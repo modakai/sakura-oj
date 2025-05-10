@@ -52,7 +52,7 @@ const { breakpoint, isMobile, isTablet, isDesktop } = useBreakpoint();
 
 #basic-layout .content-wrapper {
   max-width: 1200px;
-  margin: 0 auto;
+  margin: 24px auto;
   width: 100%;
 }
 
@@ -95,15 +95,6 @@ const { breakpoint, isMobile, isTablet, isDesktop } = useBreakpoint();
 @media (min-width: 768px) and (max-width: 1200px) {
   #basic-layout .content-wrapper {
     max-width: 960px;
-  }
-}
-
-
-
-/* 超大屏幕 - xxl */
-@media (min-width: 1600px) {
-  #basic-layout .content-wrapper {
-    max-width: 1500px;
   }
 }
 

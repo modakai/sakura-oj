@@ -46,16 +46,6 @@ export const routes: RouteRecordRaw[] = [
         }
       },
       {
-        path: '/about',
-        name: 'about',
-        component: () => import('@components/About.vue'),
-        meta: {
-          title: '关于',
-          access: AccessEnum.ADMIN,
-          isLogin: false
-        }
-      },
-      {
         path: '/admin/problem',
         name: 'adminProblem',
         component: () => import('@/views/admin/problem/index.vue'),
@@ -105,6 +95,16 @@ export const routes: RouteRecordRaw[] = [
         meta: { 
           title: '发布题解', 
           isLogin: true,
+          hidden: true
+        }
+      },
+      {
+        path: '/user/info',
+        name: 'userInfo',
+        component: () => import('@/views/user/UserInfo.vue'),
+        meta: { 
+          title: '个人资料', 
+          isLogin: false,
           hidden: true
         }
       }

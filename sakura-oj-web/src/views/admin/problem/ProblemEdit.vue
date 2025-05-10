@@ -407,10 +407,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.problem-edit-container {
-  padding: 20px;
-}
-
 .general-card {
   margin-bottom: 20px;
 }

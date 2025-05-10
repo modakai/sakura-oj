@@ -146,12 +146,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.solution-publish-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 24px;
-}
-
 .solution-publish-header {
   display: flex;
   justify-content: space-between;
