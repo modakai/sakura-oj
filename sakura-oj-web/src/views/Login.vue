@@ -130,7 +130,7 @@ const handleSubmit = async (data: {
   position: relative;
   display: flex;
   justify-content: center;
-  align-items: center;
+  align-items: flex-start;
   height: 100%;
   width: 100%;
   overflow: hidden;
@@ -145,6 +145,7 @@ const handleSubmit = async (data: {
   display: flex;
   flex-direction: column;
   max-height: 95vh;
+  margin-top: 15vh;
 }
 
 .login-header {

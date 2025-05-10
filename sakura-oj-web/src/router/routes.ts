@@ -1,6 +1,7 @@
 import { AccessEnum } from '@/utils/accessUtil'
 import 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
+import BasicLayout from '@/layouts/BasicLayout.vue'
 
 // 扩展Vue Router的RouteMeta接口，确保meta.title是必填项
 declare module 'vue-router' {
@@ -16,90 +17,96 @@ declare module 'vue-router' {
 }
 
 export const routes: RouteRecordRaw[] = [
-  {
-    path: '/',
-    name: 'home',
-    component: () => import('@/views/Home.vue'),
-    meta: { title: '首页', isLogin: false }
-  },
-  {
-    path: '/about',
-    name: 'about',
-    component: () => import('@components/About.vue'),
-    meta: {
-      title: '关于',
-      access: AccessEnum.ADMIN,
-      isLogin: false
-    }
-  },
+  // 登录页路由 (保持顶层，独立)
   {
     path: '/login',
     name: 'login',
     component: () => import('@/views/Login.vue'),
     meta: { title: '登录', isLogin: false, hidden: true }
   },
-  // 管理员题目管理路由
+  // 其他需要布局的页面，作为 BasicLayout 的子路由
   {
-    path: '/admin/problem',
-    name: 'adminProblem',
-    component: () => import('@/views/admin/problem/index.vue'),
-    meta: { 
-      title: '题目管理', 
-      isLogin: true, 
-      access: AccessEnum.ADMIN
-    }
-  },
-  {
-    path: '/admin/problem/add',
-    name: 'adminProblemAdd',
-    component: () => import('@/views/admin/problem/ProblemEdit.vue'),
-    meta: { 
-      title: '创建题目', 
-      isLogin: true, 
-      access: AccessEnum.ADMIN,
-      hidden: true
-    }
-  },
-  {
-    path: '/admin/problem/edit/:id',
-    name: 'adminProblemEdit',
-    component: () => import('@/views/admin/problem/ProblemEdit.vue'),
-    meta: { 
-      title: '编辑题目', 
-      isLogin: true, 
-      access: AccessEnum.ADMIN,
-      hidden: true
-    }
-  },
-  // 用户题库页面路由
-  {
-    path: '/problem',
-    name: 'problemBank',
-    component: () => import('@/views/problem/index.vue'),
-    meta: { 
-      title: '题库', 
-      isLogin: false
-    }
-  },
-  {
-    path: '/problem/:id',
-    name: 'problemDetail',
-    component: () => import('@/views/problem/Detail.vue'),
-    meta: { 
-      title: '题目详情', 
-      isLogin: false,
-      hidden: true
-    }
-  },
-  // 发布题解页面路由
-  {
-    path: '/problem/solution/publish',
-    name: 'solutionPublish',
-    component: () => import('@/views/problem/SolutionPublish.vue'),
-    meta: { 
-      title: '发布题解', 
-      isLogin: true,
-      hidden: true
-    }
+    path: '/',
+    name: 'layout',
+    component: BasicLayout,
+    children: [
+      {
+        path: '',
+        name: 'home',
+        component: () => import('@/views/Home.vue'),
+        meta: { title: '首页', isLogin: false }
+      },
+      {
+        path: '/about',
+        name: 'about',
+        component: () => import('@components/About.vue'),
+        meta: {
+          title: '关于',
+          access: AccessEnum.ADMIN,
+          isLogin: false
+        }
+      },
+      {
+        path: '/admin/problem',
+        name: 'adminProblem',
+        component: () => import('@/views/admin/problem/index.vue'),
+        meta: { 
+          title: '题目管理', 
+          isLogin: true, 
+          access: AccessEnum.ADMIN
+        }
+      },
+      {
+        path: '/admin/problem/add',
+        name: 'adminProblemAdd',
+        component: () => import('@/views/admin/problem/ProblemEdit.vue'),
+        meta: { 
+          title: '创建题目', 
+          isLogin: true, 
+          access: AccessEnum.ADMIN,
+          hidden: true
+        }
+      },
+      {
+        path: '/admin/problem/edit/:id',
+        name: 'adminProblemEdit',
+        component: () => import('@/views/admin/problem/ProblemEdit.vue'),
+        meta: { 
+          title: '编辑题目', 
+          isLogin: true, 
+          access: AccessEnum.ADMIN,
+          hidden: true
+        }
+      },
+      {
+        path: '/problem',
+        name: 'problemBank',
+        component: () => import('@/views/problem/index.vue'),
+        meta: { 
+          title: '题库', 
+          isLogin: false
+        }
+      },
+      {
+        path: '/problem/:id',
+        name: 'problemDetail',
+        component: () => import('@/views/problem/Detail.vue'),
+        meta: { 
+          title: '题目详情', 
+          isLogin: false,
+          hidden: true
+        }
+      },
+      {
+        path: '/problem/solution/publish',
+        name: 'solutionPublish',
+        component: () => import('@/views/problem/SolutionPublish.vue'),
+        meta: { 
+          title: '发布题解', 
+          isLogin: true,
+          hidden: true
+        }
+      }
+    ]
   }
 ]

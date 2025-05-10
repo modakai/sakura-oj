@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import BasicLayout from '@/layouts/BasicLayout.vue'
+// ... existing code ...
 </script>
 
 <template>
-  <a-config-provider  >
-    <BasicLayout />
+  <a-config-provider>
+    <router-view />
   </a-config-provider>
 </template>
 
