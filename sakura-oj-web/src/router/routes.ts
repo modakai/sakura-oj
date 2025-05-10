@@ -37,6 +37,15 @@ export const routes: RouteRecordRaw[] = [
         meta: { title: '首页', isLogin: false }
       },
       {
+        path: '/problem',
+        name: 'problemBank',
+        component: () => import('@/views/problem/index.vue'),
+        meta: { 
+          title: '题库', 
+          isLogin: false
+        }
+      },
+      {
         path: '/about',
         name: 'about',
         component: () => import('@components/About.vue'),
@@ -78,15 +87,7 @@ export const routes: RouteRecordRaw[] = [
           hidden: true
         }
       },
-      {
-        path: '/problem',
-        name: 'problemBank',
-        component: () => import('@/views/problem/index.vue'),
-        meta: { 
-          title: '题库', 
-          isLogin: false
-        }
-      },
+     
       {
         path: '/problem/:id',
         name: 'problemDetail',

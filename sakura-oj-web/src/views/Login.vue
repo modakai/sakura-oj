@@ -2,10 +2,12 @@
   <div class="login-container">
     <div class="login-content">
       <div class="login-header">
-        <div class="logo-container">
-          <img src="@/assets/images/logo.png" alt="Sakura OJ Logo" class="logo" />
-          <h1 class="site-name">Sakura OJ</h1>
-        </div>
+        <router-link to="/" class="logo-router-link">
+          <div class="logo-container">
+            <img src="@/assets/images/logo.png" alt="Sakura OJ Logo" class="logo" />
+            <h1 class="site-name">Sakura OJ</h1>
+          </div>
+        </router-link>
         <p class="slogan">在代码的樱花雨中绽放你的才华</p>
       </div>
       
@@ -157,7 +159,13 @@ const handleSubmit = async (data: {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 5px;
+  /* margin-bottom: 5px; */ /* 由 router-link 控制，或按需调整 */
+}
+
+.logo-router-link {
+  text-decoration: none; /* 移除链接下划线 */
+  display: inline-block; /* 使 router-link 表现得像一个块级元素，以便更好地控制布局 */
+  margin-bottom: 5px; /* 将原 logo-container 的 margin-bottom 移到这里 */
 }
 
 .logo {
