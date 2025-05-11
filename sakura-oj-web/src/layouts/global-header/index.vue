@@ -88,9 +88,8 @@ const getToUserInfo = () => {
     <a-col flex="100px">
       <div class="user-info">
         <template v-if="userStore.userInfo">
-          
           <a-dropdown trigger="hover">
-            <a-avatar :imageUrl="userStore.userInfo.avatar" @click="getToUserInfo()"></a-avatar>
+            <a-avatar class="avatar" :imageUrl="userStore.userInfo.avatar" @click="getToUserInfo()"></a-avatar>
             <template #content>
               <a-doption @click="() => Message.info('账号设置功能正在开发中~')">账号设置</a-doption>
               <a-doption @click="logout()">退出登录</a-doption>
@@ -141,6 +140,11 @@ const getToUserInfo = () => {
   font-weight: 500;
   color: var(--color-text-1);
   /* The user's local change for padding-right: 15px will apply here */
+}
+
+.user-info .avatar {
+  /* 变成小手 */
+  cursor: pointer;
 }
 
 /* 响应式调整 - 保持与 BasicLayout.vue content-wrapper 一致 */
