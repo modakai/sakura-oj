@@ -9,6 +9,7 @@ import com.sakura.oj.model.entity.ProblemSubmit;
 import com.sakura.oj.model.vo.DailySubmissionStat;
 import com.sakura.oj.model.vo.ProblemSubmitVo;
 import com.sakura.oj.model.vo.SubmitVo;
+import com.sakura.oj.model.vo.UserRankVo;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -70,4 +71,6 @@ public interface ProblemSubmitService extends IService<ProblemSubmit> {
      * @return 提交统计
      */
     List<DailySubmissionStat> getSubmissionStats(Long userId, LocalDate startDate, LocalDate endDate);
+
+    List<UserRankVo> getScoreRank(Long pageSize);
 }

@@ -15,10 +15,7 @@ import com.sakura.oj.model.entity.ProblemSubmit;
 import com.sakura.oj.model.entity.User;
 import com.sakura.oj.model.enums.ProblemSubmitLanguageEnum;
 import com.sakura.oj.model.enums.ProblemSubmitStatusEnum;
-import com.sakura.oj.model.vo.DailySubmissionStat;
-import com.sakura.oj.model.vo.ProblemSubmitVo;
-import com.sakura.oj.model.vo.SubmitVo;
-import com.sakura.oj.model.vo.UserVO;
+import com.sakura.oj.model.vo.*;
 import com.sakura.oj.service.ProblemService;
 import com.sakura.oj.service.ProblemSubmitService;
 import com.sakura.oj.service.UserService;
@@ -41,8 +38,8 @@ import java.util.stream.Collectors;
  * @description 针对表【problem_submit(题目提交表)】的数据库操作Service实现
  * @createDate 2025-03-19 20:27:42
  */
-@Service
 @Slf4j
+@Service
 public class ProblemSubmitServiceImpl extends ServiceImpl<ProblemSubmitMapper, ProblemSubmit>
         implements ProblemSubmitService {
 
@@ -197,6 +194,11 @@ public class ProblemSubmitServiceImpl extends ServiceImpl<ProblemSubmitMapper, P
     public List<DailySubmissionStat> getSubmissionStats(Long userId, LocalDate startDate, LocalDate endDate) {
         log.info("获取用户 {} 在 {} 到 {} 的提交统计", userId, startDate, endDate);
         return baseMapper.selectSubmissionStats(userId, startDate, endDate);
+    }
+
+    @Override
+    public List<UserRankVo> getScoreRank(Long pageSize) {
+        return baseMapper.selectSubmissionScore(pageSize);
     }
 
 }

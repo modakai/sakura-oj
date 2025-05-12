@@ -30,4 +30,21 @@
           AND create_time &lt; #{endDate}
         GROUP BY DATE(create_time)
     </select>
+    <select id="selectSubmissionScore" resultType="com.sakura.oj.model.vo.UserRankVo">
+        SELECT ps.user_id,
+               SUM(
+                       CASE p.difficulty
+                           WHEN 'EASY' THEN 3
+                           WHEN 'MEDIUM' THEN 6
+                           WHEN 'HARD' THEN 10
+                           ELSE 0
+                           END
+               ) AS score
+        FROM problem_submit ps
+                 JOIN problem p ON ps.problem_id = p.id
+        WHERE ps.status = 2 -- 仅统计通过的提交
+        GROUP BY ps.user_id
+        ORDER BY score DESC
+        LIMIT #{pageSize}
+    </select>
 </mapper>
