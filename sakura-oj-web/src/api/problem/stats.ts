@@ -6,5 +6,5 @@ import { useGet } from '@/utils/request'; // 确认路径是否正确
  */
 export const getSubmissionStatsApi = (params: API.SubmissionStatsParams) => {
   // 后端接口返回的是 BaseResponse<DailySubmissionStat[]>
-  return useGet<API.DailySubmissionStat[]>('/problem/submission-stats', params);
+  return useGet<API.DailySubmissionStat[]>('/statistic/submission-stats', params);
 };
