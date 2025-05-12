@@ -21,4 +21,13 @@
         ,problem_id,user_id,language,code,judge_info,
         status,create_time,update_time
     </sql>
+    <select id="selectSubmissionStats" resultType="com.sakura.oj.model.vo.DailySubmissionStat">
+        SELECT DATE(create_time) AS submit_date,
+               COUNT(*)          AS `count`
+        FROM problem_submit
+        WHERE user_id = #{userId}
+          AND create_time >= #{startDate}
+          AND create_time &lt; #{endDate}
+        GROUP BY DATE(create_time)
+    </select>
 </mapper>

@@ -6,8 +6,12 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.sakura.oj.model.dto.problem.ProblemSubmitRequest;
 import com.sakura.oj.model.dto.submit.SubmitQueryRequest;
 import com.sakura.oj.model.entity.ProblemSubmit;
+import com.sakura.oj.model.vo.DailySubmissionStat;
 import com.sakura.oj.model.vo.ProblemSubmitVo;
 import com.sakura.oj.model.vo.SubmitVo;
+
+import java.time.LocalDate;
+import java.util.List;
 
 /**
  * @author Sakura
@@ -56,4 +60,14 @@ public interface ProblemSubmitService extends IService<ProblemSubmit> {
      * @return 是否通过
      */
     boolean checkPass(Long problemId, Long userId);
+
+    /**
+     * 获取提交统计
+     *
+     * @param userId    用户id
+     * @param startDate 开始时间
+     * @param endDate   结束时间
+     * @return 提交统计
+     */
+    List<DailySubmissionStat> getSubmissionStats(Long userId, LocalDate startDate, LocalDate endDate);
 }

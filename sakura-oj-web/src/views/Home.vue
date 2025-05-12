@@ -2,6 +2,8 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import { getSubmissionStatsApi } from '@/api/problem/stats'
+import type { API } from '@/api/typings'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -49,63 +51,66 @@ const leaderboard = ref([
   { rank: 5, username: 'sakura_dev', solvedCount: 289, rating: 1923 }
 ])
 
-// 提交日历数据
-const submissionCalendarData = ref(generateSubmissionData())
+// 提交日历数据 - 现在由 API 填充
+const submissionCalendarData = ref<API.DailySubmissionStat[]>([])
+const isLoadingCalendar = ref(false) // 添加加载状态
 
-// 生成模拟的提交数据
-function generateSubmissionData() {
-  const data = []
+// 获取用户 ID (如果用户已登录)
+const userId = computed(() => userStore.userInfo?.id)
+
+// --- 日期范围计算 (用于 Home.vue 的特定逻辑) ---
+const getCalendarDateRange = () => {
   const today = new Date()
-  
-  // 计算当前日期是一周中的第几天 (0-6, 0代表周日)
-  const dayOfWeek = today.getDay()
-  
-  // 计算剩余位置数量（当前日期在本周的位置决定了右下角还剩几个位置）
-  // 例如：如果今天是周二(2)，那么本周还剩周三到周六的位置，即4个位置
-  const remainingPositions = 6 - dayOfWeek
-  
-  // 计算119个方块减去剩余位置，得到应该回溯的天数
-  // 最多显示119个方块，但如果本周末尚未到来，则会少几个位置
-  const daysToGoBack = 118 - remainingPositions - 1 // -1是因为要包含今天
-  
-  // 计算起始日期
+  today.setHours(0, 0, 0, 0)
+  const dayOfWeek = today.getDay() // 0 = Sunday, 6 = Saturday
+
+  // 大约回溯 17 周 (119 天)
+  // Home.vue 的原始逻辑是显示 17*7 = 119 个格子
+  // 计算起始日期，确保它落在周日
   const startDate = new Date(today)
-  startDate.setDate(today.getDate() - daysToGoBack)
-  
-  // 将开始日期调整到周日，确保左侧对齐
+  startDate.setDate(today.getDate() - (119 - 1 - (6 - dayOfWeek))) // 回溯天数，考虑本周剩余天数
   const startDayOfWeek = startDate.getDay()
   if (startDayOfWeek !== 0) {
     startDate.setDate(startDate.getDate() - startDayOfWeek)
   }
-  
-  // 从起始日期开始生成数据，直到今天
-  for (let d = new Date(startDate); d <= today; d.setDate(d.getDate() + 1)) {
-    // 生成0-10之间的随机数，表示当天提交次数
-    const count = Math.floor(Math.random() * 11)
-    data.push({
-      date: new Date(d).toISOString().split('T')[0], // 格式：YYYY-MM-DD
-      count: count
-    })
-  }
-  
-  // 如果今天不是周六，则需要填充未来的空日期直到本周结束
-  // 这样才能保证布局统一为17列，虽然未来的日期不会有数据
+
+  // 结束日期是本周的周六
+  const endDate = new Date(today)
   if (dayOfWeek !== 6) {
-    const futureDays = 6 - dayOfWeek
-    const futureDate = new Date(today)
-    
-    for (let i = 1; i <= futureDays; i++) {
-      futureDate.setDate(today.getDate() + i)
-      data.push({
-        date: futureDate.toISOString().split('T')[0],
-        count: 0
-      })
-    }
+    endDate.setDate(today.getDate() + (6 - dayOfWeek))
   }
-  
-  return data
+
+  return {
+    startDate: startDate.toISOString().split('T')[0],
+    endDate: endDate.toISOString().split('T')[0],
+    startDateObj: startDate,
+    endDateObj: endDate
+  }
 }
 
+// --- 数据获取 ---
+onMounted(async () => {
+  // 检查用户是否登录
+  if (userId.value) {
+    isLoadingCalendar.value = true
+    try {
+      const { startDate, endDate } = getCalendarDateRange()
+      // 调用 API，使用 startDate 和 endDate
+      const response = await getSubmissionStatsApi({ startDate, endDate })
+      if (response.code === 0 && response.data) {
+        submissionCalendarData.value = response.data
+      } else {
+        console.error('Failed to load submission calendar data:', response.message)
+      }
+    } catch (error) {
+      console.error('Failed to load submission calendar data:', error)
+    } finally {
+      isLoadingCalendar.value = false
+    }
+  }
+})
+
+// --- 辅助函数 ---
 // 获取日历提交颜色
 const getSubmissionColor = (count: number) => {
   if (count === 0) return '#ebedf0'
@@ -115,40 +120,114 @@ const getSubmissionColor = (count: number) => {
   return 'rgb(var(--primary-6))'
 }
 
-// 计算每周的日期数组
-const weeks = computed(() => {
-  const result = []
-  const data = [...submissionCalendarData.value]
+// 判断是否为未来日期（今天之后的日期）
+const isFutureDate = (dateString: string) => {
+  if (!dateString) return false
+  const date = new Date(dateString)
+  date.setHours(0, 0, 0, 0)
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return date > today
+}
 
-  // 已经确保数据是从周日开始的，直接按每7个一组分割
-  for (let i = 0; i < data.length; i += 7) {
-    const weekData = data.slice(i, i + 7)
-    // 不需要补充空白，因为已经从周日开始了
-    result.push(weekData)
+// 获取悬浮提示内容
+const getTooltipContent = (day: { date: string; count: number }) => {
+  if (!day || !day.date) return ''
+  const date = new Date(day.date)
+  date.setHours(0, 0, 0, 0)
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+
+  if (date > today) {
+    return '未来日期'
+  }
+  return `${day.date}: ${day.count} 次提交`
+}
+
+// --- 重写计算属性 ---
+
+// 计算每周的日期数组 (核心修改)
+const weeks = computed(() => {
+  if (!userId.value || (submissionCalendarData.value.length === 0 && !isLoadingCalendar.value)) {
+    return []
+  }
+
+  const { startDateObj, endDateObj } = getCalendarDateRange()
+  const result: { date: string; count: number }[][] = []
+  // 使用 API 返回的 submitDate
+  const dataMap = new Map(
+    submissionCalendarData.value.map((d: { submitDate: any; count: any }) => [
+      d.submitDate,
+      d.count ?? 0
+    ])
+  )
+  const allDaysInRange: { date: string; count: number }[] = []
+
+  let currentDay = new Date(startDateObj)
+
+  while (currentDay <= endDateObj) {
+    const dateStr = currentDay.toISOString().split('T')[0]
+    allDaysInRange.push({
+      date: dateStr,
+      count: (dataMap.get(dateStr) as number) || 0 // 从 map 获取 count
+    })
+    currentDay.setDate(currentDay.getDate() + 1)
+  }
+
+  // 按 7 天分割成周
+  for (let i = 0; i < allDaysInRange.length; i += 7) {
+    result.push(allDaysInRange.slice(i, i + 7))
+  }
+
+  // 确保刚好是 17 周 (119 天) 的数据，如果 API 数据不足或日期计算稍有偏差
+  while (result.length < 17) {
+    const lastWeek = result[result.length - 1] || []
+    const fillerWeek = Array(7)
+      .fill(null)
+      .map((_, i) => {
+        const lastDate =
+          lastWeek.length > 0 ? new Date(lastWeek[lastWeek.length - 1].date) : new Date(endDateObj)
+        lastDate.setDate(lastDate.getDate() + i + 1)
+        return { date: `filler-${lastDate.toISOString().split('T')[0]}`, count: 0 }
+      })
+    result.push(fillerWeek)
+  }
+  if (result.length > 17) {
+    return result.slice(0, 17) // 只取前17周
   }
 
   return result
 })
 
-// 获取月份数组（只显示包含在日历中的月份）
+// 获取月份数组 (基于日期范围)
 const calendarMonths = computed(() => {
-  if (submissionCalendarData.value.length === 0) return []
+  if (weeks.value.length === 0) return []
 
+  const { startDateObj, endDateObj } = getCalendarDateRange()
   const months = []
-  const startDate = new Date(submissionCalendarData.value[0].date)
-  const endDate = new Date(
-    submissionCalendarData.value[submissionCalendarData.value.length - 1].date
-  )
+  let currentDate = new Date(startDateObj)
+  currentDate.setDate(1) // 从每月1号开始检查
 
-  let currentDate = new Date(startDate)
-  currentDate.setDate(1) // 从每月1号开始
+  let count = 0 // 防止死循环
+  while (currentDate <= endDateObj && count < 24) {
+    // 检查这个月是否至少有一天在我们的日期范围内
+    const monthEndCheck = new Date(currentDate)
+    monthEndCheck.setMonth(currentDate.getMonth() + 1)
+    monthEndCheck.setDate(0) // 这个月的最后一天
 
-  while (currentDate <= endDate) {
-    months.push(`${currentDate.getMonth() + 1}月`)
+    if (currentDate <= endDateObj && monthEndCheck >= startDateObj) {
+      months.push(`${currentDate.getMonth() + 1}月`)
+    }
     currentDate.setMonth(currentDate.getMonth() + 1)
+    count++
   }
 
   return months
+})
+
+// 计算活跃天数 (改为计算属性)
+const activeDaysCount = computed(() => {
+  return submissionCalendarData.value.filter(day => (day.count ?? 0) > 0).length
 })
 
 // 跳转到题目页面
@@ -174,37 +253,6 @@ const getDifficultyStyle = (difficulty: string) => {
       return { color: '#86909c', text: '未知' }
   }
 }
-
-// 计算活跃天数
-const getActiveDays = () => {
-  return submissionCalendarData.value.filter(
-    (day: { date: string; count: number }) => day.count > 0
-  ).length
-}
-
-// 判断是否为未来日期（今天之后的日期）
-const isFutureDate = (dateString: string) => {
-  const date = new Date(dateString)
-  const today = new Date()
-  return date > today
-}
-
-// 获取悬浮提示内容
-const getTooltipContent = (day: {date: string, count: number}) => {
-  const date = new Date(day.date)
-  const today = new Date()
-  
-  if (date > today) {
-    return '未来日期'
-  }
-  
-  return `${day.date}: ${day.count} 次提交`
-}
-
-onMounted(() => {
-  // 这里可以加载真实数据
-  console.log('Home page mounted')
-})
 </script>
 
 <template>
@@ -285,51 +333,63 @@ onMounted(() => {
               <icon-calendar size="22" />
               <span>提交打卡记录</span>
               <span class="submission-stats">
-                <span class="submission-total">{{ getActiveDays() }}</span> 天
-                <a-tooltip content="连续提交代码的天数">
+                <span class="submission-total">{{ activeDaysCount }}</span> 天
+                <a-tooltip content="最近活动时段内的提交天数">
                   <icon-info-circle size="14" />
                 </a-tooltip>
               </span>
             </div>
           </template>
-          <div class="calendar-container">
-            <div class="calendar-grid">
-              <div
-                v-for="(week, weekIndex) in weeks"
-                :key="`week-${weekIndex}`"
-                class="calendar-week"
-              >
-                <a-tooltip
-                  v-for="(day, dayIndex) in week"
-                  :key="`day-${weekIndex}-${dayIndex}`"
-                  :content="getTooltipContent(day)"
-                  mini
+          <a-spin :loading="isLoadingCalendar" tip="加载日历中..." style="width: 100%">
+            <div class="calendar-container">
+              <div class="calendar-grid">
+                <div
+                  v-for="(week, weekIndex) in weeks"
+                  :key="`week-${weekIndex}`"
+                  class="calendar-week"
                 >
+                  <a-tooltip
+                    v-for="(day, dayIndex) in week"
+                    :key="day ? day.date : `placeholder-${weekIndex}-${dayIndex}`"
+                    :content="getTooltipContent(day)"
+                    mini
+                    position="top"
+                  >
+                    <div
+                      class="calendar-day"
+                      :class="{ 'calendar-day-future': day && isFutureDate(day.date) }"
+                      :style="{ backgroundColor: day ? getSubmissionColor(day.count) : '#ebedf0' }"
+                    ></div>
+                  </a-tooltip>
+                </div>
+              </div>
+              <div class="calendar-months">
+                <div v-for="(month, index) in calendarMonths" :key="index" class="month-label">
+                  {{ month }}
+                </div>
+              </div>
+              <div class="calendar-legend">
+                <span class="legend-label">少</span>
+                <div class="legend-boxes">
+                  <div class="legend-box" style="background-color: #ebedf0"></div>
                   <div
-                    class="calendar-day"
-                    :class="{ 'calendar-day-future': isFutureDate(day.date) }"
-                    :style="{ backgroundColor: getSubmissionColor(day.count) }"
+                    class="legend-box"
+                    style="background-color: var(--color-primary-light-2)"
                   ></div>
-                </a-tooltip>
+                  <div
+                    class="legend-box"
+                    style="background-color: var(--color-primary-light-3)"
+                  ></div>
+                  <div
+                    class="legend-box"
+                    style="background-color: var(--color-primary-light-4)"
+                  ></div>
+                  <div class="legend-box" style="background-color: rgb(var(--primary-6))"></div>
+                </div>
+                <span class="legend-label">多</span>
               </div>
             </div>
-            <div class="calendar-months">
-              <div v-for="(month, index) in calendarMonths" :key="index" class="month-label">
-                {{ month }}
-              </div>
-            </div>
-            <div class="calendar-legend">
-              <span class="legend-label">0 次</span>
-              <div class="legend-boxes">
-                <div class="legend-box" style="background-color: #ebedf0"></div>
-                <div class="legend-box" style="background-color: var(--color-primary-light-2)"></div>
-                <div class="legend-box" style="background-color: var(--color-primary-light-3)"></div>
-                <div class="legend-box" style="background-color: var(--color-primary-light-4)"></div>
-                <div class="legend-box" style="background-color: rgb(var(--primary-6))"></div>
-              </div>
-              <span class="legend-label">10 次</span>
-            </div>
-          </div>
+          </a-spin>
         </a-card>
 
         <!-- 系统公告部分 -->
@@ -633,5 +693,11 @@ onMounted(() => {
 .calendar-day-future {
   opacity: 0.3;
   background-color: var(--color-fill-2) !important;
+}
+
+/* 可以为 Spin 添加一些样式 */
+:deep(.arco-spin) {
+  min-height: 100px; /* 防止加载时塌陷 */
+  display: block;
 }
 </style>

@@ -14,8 +14,10 @@ import com.sakura.oj.judge.codesandbox.model.JudgeInfo;
 import com.sakura.oj.judge.model.JudgeResponse;
 import com.sakura.oj.model.dto.problem.ProblemQueryRequest;
 import com.sakura.oj.model.dto.problem.ProblemSubmitRequest;
+import com.sakura.oj.model.dto.submit.DailySubmitStatQuery;
 import com.sakura.oj.model.dto.submit.SubmitQueryRequest;
 import com.sakura.oj.model.entity.ProblemSubmit;
+import com.sakura.oj.model.vo.DailySubmissionStat;
 import com.sakura.oj.model.vo.LoginUserVO;
 import com.sakura.oj.model.vo.ProblemSubmitVo;
 import com.sakura.oj.model.vo.SubmitVo;
@@ -26,6 +28,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
@@ -142,4 +145,50 @@ public class ProblemSubmitController {
         return ResultUtils.success(result);
     }
 
+    /**
+     * 获取提交统计信息
+     *
+     * @param form {@link DailySubmitStatQuery}
+     * @return {@link BaseResponse}<{@link List<DailySubmissionStat>}>
+     */
+    @GetMapping("submission-stats")
+    public BaseResponse<List<DailySubmissionStat>> getSubmissionStats(DailySubmitStatQuery form) {
+        Long userId = UserHolder.getUserId();
+        String period = form.getPeriod();
+        String startDateStr = form.getStartDate();
+        String endDateStr = form.getEndDate();
+
+        LocalDate startDate = null;
+        if (StringUtils.hasText(startDateStr)) {
+            startDate = LocalDate.parse(form.getStartDate());
+        }
+        LocalDate endDate = null;
+        if (StringUtils.hasText(endDateStr)) {
+            endDate = LocalDate.parse(form.getEndDate()).plusDays(1);
+        }
+
+        if (StringUtils.hasText(period)) {
+            if ("pastYear".equals(period)) {
+                // 获取过去一年的提交统计信息
+                startDate = LocalDate.now().minusYears(1);
+                // 比今天多一天，因为LocalDate.now()获取的是当天的日期，所以需要加一天
+                endDate = LocalDate.now().plusDays(1);
+            } else {
+                // 判断是否为年份数值
+                try {
+                    int year = Integer.parseInt(period);
+                    // year的1月1 开始 到 year 的 12月31日
+                    if (year < 1970 || year > LocalDate.now().getYear()) {
+                        throw new BusinessException(ErrorCode.PARAMS_ERROR, "period参数格式错误");
+                    }
+                    startDate = LocalDate.of(year, 1, 1);
+                    endDate = LocalDate.of(year, 12, 31);
+                } catch (NumberFormatException e) {
+                    throw new BusinessException(ErrorCode.PARAMS_ERROR, "period参数格式错误");
+                }
+            }
+        }
+        List<DailySubmissionStat> problemSubmitVos = problemSubmitService.getSubmissionStats(userId, startDate, endDate);
+        return ResultUtils.success(problemSubmitVos);
+    }
 }

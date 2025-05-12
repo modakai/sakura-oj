@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getSubmissionStatsApi } from '@/api/problem/stats';
 import { ref, computed, onMounted, watch } from 'vue';
 
 const languageData = [
@@ -20,41 +21,13 @@ const yearOptions = computed(() => {
 });
 
 // Raw data from server/generation, a flat list of days with counts FOR THE EFFECTIVE PERIOD
-const submissionCalendarData = ref<{ date: string; count: number }[]>([]);
+const submissionCalendarData = ref<API.DailySubmissionStat[]>([]); // 使用 API 类型
+const isLoadingCalendar = ref(false); // 添加加载状态
+const maxConsecutiveDays = ref(0); // 新增 ref 存储连续提交天数
 
 // --- Helper Functions ---
 function getDaysInMonth(year: number, month: number): number {
     return new Date(year, month + 1, 0).getDate(); // month is 0-indexed
-}
-
-function generateSubmissionData(yearValue: number): { date: string; count: number }[] {
-  const data: { date: string; count: number }[] = [];
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-
-  let loopStartDate: Date;
-  let loopEndDateForComparison: Date; // Exclusive end: loop while current < this date
-
-  if (yearValue === 0) { // "Past year"
-    loopStartDate = new Date(today);
-    loopStartDate.setFullYear(today.getFullYear() - 1); // Exactly one year ago today
-    
-    loopEndDateForComparison = new Date(today);
-    loopEndDateForComparison.setDate(today.getDate() + 1); // Tomorrow 00:00:00
-  } else { // Specific year
-    loopStartDate = new Date(yearValue, 0, 1); // Jan 1st of selected year
-    loopEndDateForComparison = new Date(yearValue + 1, 0, 1); // Jan 1st of NEXT year
-  }
-
-  let currentLoopDate = new Date(loopStartDate);
-  while (currentLoopDate < loopEndDateForComparison) {
-    const count = Math.floor(Math.random() * 11);
-    data.push({
-      date: currentLoopDate.toISOString().split('T')[0],
-      count: count,
-    });
-    currentLoopDate.setDate(currentLoopDate.getDate() + 1);
-  }
-  return data;
 }
 
 const getSubmissionColor = (count: number) => {
@@ -85,13 +58,22 @@ const getTooltipContent = (day: DayInMonthBlock) => {
   return `${day.date}: ${day.displayCount} 次提交`;
 };
 
+// 累计提交天数
 const getActiveDays = computed(() => {
-  return submissionCalendarData.value.filter(day => day.count > 0).length;
+  // 直接基于 API 返回的原始数据计算
+  return submissionCalendarData.value.filter(day => (day.count ?? 0) > 0).length;
+});
+// 总提交数
+const getTotalSubmissions = computed(() => {
+  return submissionCalendarData.value.reduce((acc, day) => acc + (day.count ?? 0), 0);
 });
 
 const monthlyGroupedCalendarData = computed(() => {
   const monthBlocks: { monthName: string; year: number; weeks: DayInMonthBlock[][] }[] = [];
-  const dateDataMap = new Map(submissionCalendarData.value.map(d => [d.date, d.count]));
+  // 使用 API 返回的 submitDate 作为 key
+  const dateDataMap = new Map(
+    submissionCalendarData.value.map(d => [d.submitDate, d.count ?? 0]) // 使用 submitDate 并提供默认值 0
+  );
 
   let iterMonthStartDate: Date, iterMonthEndDateBoundary: Date;
   const today = new Date(); today.setHours(0,0,0,0);
@@ -135,6 +117,7 @@ const monthlyGroupedCalendarData = computed(() => {
         });
       } else {
         const dateStr = `${currentYearVal}-${String(currentMonthIdx + 1).padStart(2, '0')}-${String(dayOfMonth).padStart(2, '0')}`;
+        // 从 Map 中获取 count
         const count = dateDataMap.get(dateStr) || 0;
         
         let isEffectiveDay = true;
@@ -182,17 +165,93 @@ const monthlyGroupedCalendarData = computed(() => {
   return monthBlocks;
 });
 
+/**
+ * 计算最大连续提交天数
+ * @param data - API 返回的提交数据数组 (已确保仅包含 count > 0 的项)
+ */
+function calculateMaxConsecutiveDays(data: API.DailySubmissionStat[]) {
+  if (!data || data.length === 0) {
+    return 0;
+  }
 
-const updateCalendarData = () => {
-  submissionCalendarData.value = generateSubmissionData(selectedYear.value);
+  // 1. 提取有提交的日期字符串并排序
+  const submissionDates = data
+    .map(d => d.submitDate) // 提取日期
+    .filter((date): date is string => !!date) // 过滤掉 undefined 或 null 的日期
+    .sort(); // YYYY-MM-DD 格式可以直接按字符串排序
+
+  if (submissionDates.length === 0) {
+    return 0;
+  }
+  if (submissionDates.length === 1) {
+    return 1;
+  }
+
+  let currentStreak = 1;
+  let maxStreak = 1;
+
+  // 将日期字符串转为毫秒时间戳，方便计算差值
+  const dateTimestamps = submissionDates.map(dateStr => new Date(dateStr).getTime());
+
+  const oneDayInMs = 24 * 60 * 60 * 1000;
+
+  for (let i = 1; i < dateTimestamps.length; i++) {
+    const diff = dateTimestamps[i] - dateTimestamps[i - 1];
+
+    // 检查日期是否连续 (允许一定的误差，例如夏令时，但通常 1 天就是精确的 oneDayInMs)
+    // 为了简单起见，我们假设日期间隔严格等于 oneDayInMs
+    if (diff === oneDayInMs) {
+      currentStreak++;
+    } else {
+      // 如果日期不连续，重置当前 streak
+      currentStreak = 1;
+    }
+    // 更新最大 streak
+    maxStreak = Math.max(maxStreak, currentStreak);
+  }
+
+  return maxStreak;
+}
+
+const updateCalendarData = async () => {
+  isLoadingCalendar.value = true;
+  submissionCalendarData.value = []; // 清空旧数据
+  maxConsecutiveDays.value = 0; // 重置连续天数
+  try {
+    const params: API.SubmissionStatsParams = {};
+    if (selectedYear.value === 0) {
+      params.period = 'pastYear';
+    } else {
+      params.period = String(selectedYear.value);
+    }
+
+    // 调用 API
+    const res = await getSubmissionStatsApi(params);
+
+    if (res.code === 0 && res.data) { // 假设 0 是成功状态码
+      submissionCalendarData.value = res.data;
+      // 在数据加载后计算连续提交天数
+      // 确保只传递 count > 0 的数据给计算函数
+      const activeDaysData = res.data.filter(day => (day.count ?? 0) > 0);
+      maxConsecutiveDays.value = calculateMaxConsecutiveDays(activeDaysData);
+    } else {
+      console.error('Failed to fetch submission stats:', res.message);
+      // Message.error(res.message || '加载提交数据失败'); // 如果需要错误提示
+    }
+  } catch (error) {
+    console.error('Error fetching submission stats:', error);
+    // Message.error('加载提交数据时发生网络错误'); // 如果需要错误提示
+  } finally {
+    isLoadingCalendar.value = false;
+  }
 };
 
 onMounted(() => {
-  updateCalendarData();
+  updateCalendarData(); // 组件挂载时加载初始数据
 });
 
 watch(selectedYear, () => {
-  updateCalendarData();
+  updateCalendarData(); // 年份选择变化时重新加载数据
 });
 
 </script>
@@ -263,15 +322,15 @@ watch(selectedYear, () => {
               <a-card class="hot-day" :bordered="false" :style="{ width: '100%' }">
                 <template #title>
                   <a-typography-text type="secondary" style="font-size: 14px">
-                    过去一年共提交 
-                    <span style="color: #000; font-size: 18px">{{ getActiveDays }}</span>次 
+                    {{ selectedYear === 0 ? '过去一年' : selectedYear + '年' }}共提交
+                    <span style="color: #000; font-size: 18px">{{ getTotalSubmissions }}</span>次
                   </a-typography-text>
                 </template>
                 <template #extra>
                   <div class="hot-day-info">
                     <p style="margin-right: 15px">
                       累计提交天数:<span style="color: #262626; padding: 0 5px">{{ getActiveDays }}</span>
-                      连续提交:<span style="color: #262626; padding-left: 5px">2</span> 
+                      连续提交:<span style="color: #262626; padding-left: 5px">{{ maxConsecutiveDays }}</span>
                     </p>
                     <a-select
                       v-model="selectedYear"
@@ -283,42 +342,44 @@ watch(selectedYear, () => {
                   </div>
                 </template>
                 
-                <div class="calendar-scroll-container">
-                  <div class="calendar-months-outer-flex-container">
-                    <div 
-                      v-for="(monthBlock, mbIndex) in monthlyGroupedCalendarData" 
-                      :key="`mb-${monthBlock.year}-${monthBlock.monthName}`" 
-                      class="month-block"
-                    >
-                      <div class="month-grid-squares">
-                        <div
-                          v-for="(week, weekIndex) in monthBlock.weeks"
-                          :key="`week-${mbIndex}-${weekIndex}`" 
-                          class="calendar-week"
-                        >
-                          <a-tooltip
-                            v-for="(day, dayIndex) in week"
-                            :key="day.date" 
-                            :content="getTooltipContent(day)"
-                            mini
-                            position="top"
-                            :disabled="day.isPlaceholderInBlock" 
+                <a-spin :loading="isLoadingCalendar" tip="加载日历中..." style="width: 100%;">
+                  <div class="calendar-scroll-container">
+                    <div class="calendar-months-outer-flex-container">
+                      <div
+                        v-for="(monthBlock, mbIndex) in monthlyGroupedCalendarData"
+                        :key="`mb-${monthBlock.year}-${monthBlock.monthName}`"
+                        class="month-block"
+                      >
+                        <div class="month-grid-squares">
+                          <div
+                            v-for="(week, weekIndex) in monthBlock.weeks"
+                            :key="`week-${mbIndex}-${weekIndex}`"
+                            class="calendar-week"
                           >
-                            <div
-                              class="calendar-day"
-                              :class="{
-                                'calendar-day-future': day.isFuture,
-                                'placeholder-day-in-block': day.isPlaceholderInBlock
-                              }"
-                              :style="{ backgroundColor: getSubmissionColor(day.displayCount) }"
-                            ></div>
-                          </a-tooltip>
+                            <a-tooltip
+                              v-for="(day, dayIndex) in week"
+                              :key="day.date"
+                              :content="getTooltipContent(day)"
+                              mini
+                              position="top"
+                              :disabled="day.isPlaceholderInBlock || day.isFuture"
+                            >
+                              <div
+                                class="calendar-day"
+                                :class="{
+                                  'calendar-day-future': day.isFuture,
+                                  'placeholder-day-in-block': day.isPlaceholderInBlock
+                                }"
+                                :style="{ backgroundColor: getSubmissionColor(day.displayCount) }"
+                              ></div>
+                            </a-tooltip>
+                          </div>
                         </div>
+                        <div class="month-label-for-block">{{ monthBlock.monthName }}</div>
                       </div>
-                      <div class="month-label-for-block">{{ monthBlock.monthName }}</div>
                     </div>
                   </div>
-                </div>
+                </a-spin>
 
                 <div class="calendar-legend">
                   <span class="legend-label">少</span>
@@ -540,5 +601,10 @@ p {
   width: 10px; 
   height: 10px;
   border-radius: 2px;
+}
+
+:deep(.arco-spin) {
+  min-height: 150px; /* 根据日历实际高度调整，防止加载时塌陷 */
+  display: block;
 }
 </style>

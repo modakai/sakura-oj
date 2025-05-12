@@ -312,6 +312,22 @@ declare namespace API {
     }
   }
 
+   /** 每日提交统计 */
+   interface DailySubmissionStat {
+    submitDate?: string; // 后端返回的是 submitDate
+    count?: number;
+  }
+  
+  /** 获取提交统计参数 */
+  interface SubmissionStatsParams {
+      period?: string; // "pastYear" 或 "YYYY"
+      startDate?: string; // YYYY-MM-DD
+      endDate?: string; // YYYY-MM-DD
+      // 注意：根据你的接口设计，通常 period 和 startDate/endDate 是互斥的，
+      // 或者 period 优先。API 函数内部需要处理好这一点。
+      // 这里为了方便调用，暂时都列出。
+  }
+
   // 为了向后兼容，保留原有的类型引用方式
   // 这些类型只是对 Problem 命名空间中对应类型的引用
   interface JudgeConfig extends Problem.JudgeConfig {}

@@ -15,6 +15,7 @@ import com.sakura.oj.model.entity.ProblemSubmit;
 import com.sakura.oj.model.entity.User;
 import com.sakura.oj.model.enums.ProblemSubmitLanguageEnum;
 import com.sakura.oj.model.enums.ProblemSubmitStatusEnum;
+import com.sakura.oj.model.vo.DailySubmissionStat;
 import com.sakura.oj.model.vo.ProblemSubmitVo;
 import com.sakura.oj.model.vo.SubmitVo;
 import com.sakura.oj.model.vo.UserVO;
@@ -22,11 +23,13 @@ import com.sakura.oj.service.ProblemService;
 import com.sakura.oj.service.ProblemSubmitService;
 import com.sakura.oj.service.UserService;
 import com.sakura.oj.utils.UserHolder;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +42,7 @@ import java.util.stream.Collectors;
  * @createDate 2025-03-19 20:27:42
  */
 @Service
+@Slf4j
 public class ProblemSubmitServiceImpl extends ServiceImpl<ProblemSubmitMapper, ProblemSubmit>
         implements ProblemSubmitService {
 
@@ -46,6 +50,9 @@ public class ProblemSubmitServiceImpl extends ServiceImpl<ProblemSubmitMapper, P
     private ProblemService problemService;
     @Resource
     private UserService userService;
+
+    @Resource
+    private ProblemSubmitMapper baseMapper;
 
     // todo 后期使用redis做幂等，多次提交拦截，让数据库只生成一条记录，避免重复提交
     @Override
@@ -184,6 +191,12 @@ public class ProblemSubmitServiceImpl extends ServiceImpl<ProblemSubmitMapper, P
         queryWrapper.eq(ProblemSubmit::getUserId, userId);
         long count = this.count(queryWrapper);
         return count > 0;
+    }
+
+    @Override
+    public List<DailySubmissionStat> getSubmissionStats(Long userId, LocalDate startDate, LocalDate endDate) {
+        log.info("获取用户 {} 在 {} 到 {} 的提交统计", userId, startDate, endDate);
+        return baseMapper.selectSubmissionStats(userId, startDate, endDate);
     }
 
 }

@@ -2,6 +2,11 @@ package com.sakura.oj.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.sakura.oj.model.entity.ProblemSubmit;
+import com.sakura.oj.model.vo.DailySubmissionStat;
+import org.apache.ibatis.annotations.Param;
+
+import java.time.LocalDate;
+import java.util.List;
 
 /**
  * @author Sakura
@@ -11,6 +16,7 @@ import com.sakura.oj.model.entity.ProblemSubmit;
  */
 public interface ProblemSubmitMapper extends BaseMapper<ProblemSubmit> {
 
+    List<DailySubmissionStat> selectSubmissionStats(@Param("userId") Long userId, @Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
 }
 
 
