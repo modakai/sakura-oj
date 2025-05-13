@@ -511,7 +511,7 @@ const hotProblemsForDisplay = computed(() => {
 }
 
 .left-content {
-  flex: 4;
+  flex: 3;
   display: flex;
   flex-direction: column;
   gap: 24px;

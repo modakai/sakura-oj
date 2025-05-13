@@ -92,7 +92,8 @@ auth:
     - /**/auth/register
     - /**/auth/logout
     - /**/list/page/vo
-    - /**/statistic/**
+    - /**/statistic/score-rank
+    - /**/statistic/hot-problems
     - /doc.html
     - /swagger-resources
     - /v3/api-docs
