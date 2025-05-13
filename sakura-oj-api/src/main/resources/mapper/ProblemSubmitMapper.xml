@@ -32,6 +32,7 @@
     </select>
     <select id="selectSubmissionScore" resultType="com.sakura.oj.model.vo.UserRankVo">
         SELECT ps.user_id,
+               count(ps.id) as submit_count,
                SUM(
                        CASE p.difficulty
                            WHEN 'EASY' THEN 3
@@ -39,12 +40,21 @@
                            WHEN 'HARD' THEN 10
                            ELSE 0
                            END
-               ) AS score
+               )            AS score
         FROM problem_submit ps
                  JOIN problem p ON ps.problem_id = p.id
         WHERE ps.status = 2 -- 仅统计通过的提交
         GROUP BY ps.user_id
         ORDER BY score DESC
         LIMIT #{pageSize}
+    </select>
+    <select id="selectHotProblemIds" resultType="java.lang.Long">
+        SELECT ps.problem_id,
+               COUNT(ps.id) AS recent_submission_count
+        FROM problem_submit ps
+        WHERE ps.create_time >= NOW() - INTERVAL #{periodDays} DAY -- periodDays天数
+        GROUP BY ps.problem_id
+        ORDER BY recent_submission_count DESC
+        LIMIT #{limit};
     </select>
 </mapper>

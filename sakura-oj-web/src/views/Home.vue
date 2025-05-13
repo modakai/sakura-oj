@@ -2,8 +2,8 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
-import { getSubmissionStatsApi } from '@/api/problem/stats'
-import type { API } from '@/api/typings'
+import { getSubmissionStatsApi, getScoreRankApi, getHotProblemsApi } from '@/api/problem/stats'
+import { Message } from '@arco-design/web-vue'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -15,41 +15,13 @@ const announcements = ref([
   { id: 3, title: '新增题目分类功能上线公告', date: '2024-10-25' }
 ])
 
-// 热门题目数据
-const hotProblems = ref([
-  { id: 101, title: '两数之和', difficulty: 'easy', tags: ['数组', '哈希表'], acceptance: '75%' },
-  { id: 102, title: '有效的括号', difficulty: 'easy', tags: ['栈', '字符串'], acceptance: '68%' },
-  {
-    id: 103,
-    title: '合并两个有序链表',
-    difficulty: 'easy',
-    tags: ['链表', '递归'],
-    acceptance: '72%'
-  },
-  {
-    id: 104,
-    title: '最长回文子串',
-    difficulty: 'medium',
-    tags: ['字符串', '动态规划'],
-    acceptance: '46%'
-  },
-  {
-    id: 105,
-    title: '寻找两个正序数组的中位数',
-    difficulty: 'hard',
-    tags: ['数组', '二分查找', '分治'],
-    acceptance: '35%'
-  }
-])
+// 热门题目数据 (修改：移除静态数据，将由API填充)
+const fetchedHotProblems = ref<API.HotProblemVo[]>([]) // 新增：用于存储从API获取的原始热门题目数据
+const isLoadingHotProblems = ref(false) // 新增：热门题目加载状态
 
-// 排行榜数据
-const leaderboard = ref([
-  { rank: 1, username: 'master_coder', solvedCount: 342, rating: 2156 },
-  { rank: 2, username: 'algorithm_guru', solvedCount: 328, rating: 2089 },
-  { rank: 3, username: 'code_ninja', solvedCount: 315, rating: 1998 },
-  { rank: 4, username: 'byte_wizard', solvedCount: 301, rating: 1945 },
-  { rank: 5, username: 'sakura_dev', solvedCount: 289, rating: 1923 }
-])
+// 排行榜数据 (修改：移除静态数据，将由API填充)
+const topUsers = ref<API.UserRankVo[]>([]) // 新增：用于存储从API获取的排行榜数据
+const isLoadingLeaderboard = ref(false) // 新增：排行榜加载状态
 
 // 提交日历数据 - 现在由 API 填充
 const submissionCalendarData = ref<API.DailySubmissionStat[]>([])
@@ -108,6 +80,46 @@ onMounted(async () => {
       isLoadingCalendar.value = false
     }
   }
+
+  // 获取排行榜数据 (新增)
+  isLoadingLeaderboard.value = true
+  try {
+    const res = await getScoreRankApi({ pageSize: 4 }) // 获取前4名
+    if (res.code === 0 && res.data) {
+      topUsers.value = res.data
+    } else {
+      console.error('Failed to load leaderboard data:', res.message)
+      topUsers.value = [] // 出错时清空或设置为默认值
+    }
+  } catch (error) {
+    console.error('Failed to load leaderboard data:', error)
+    topUsers.value = [] // 出错时清空或设置为默认值
+  } finally {
+    isLoadingLeaderboard.value = false
+  }
+
+  // 获取热门题目数据 (新增)
+  isLoadingHotProblems.value = true
+  try {
+    let hotProblemsResponse = await getHotProblemsApi({}) // 尝试获取7天内热门 (limit 5 默认)
+    if (hotProblemsResponse.code === 0 && hotProblemsResponse.data && hotProblemsResponse.data.length > 0) {
+      fetchedHotProblems.value = hotProblemsResponse.data
+    } else {
+      // 如果7天内没有，尝试获取30天内热门
+      hotProblemsResponse = await getHotProblemsApi({ periodDays: 30 })
+      if (hotProblemsResponse.code === 0 && hotProblemsResponse.data) {
+        fetchedHotProblems.value = hotProblemsResponse.data
+      } else {
+        console.error('Failed to load hot problems:', hotProblemsResponse.message)
+        fetchedHotProblems.value = [] // 出错或无数据时清空
+      }
+    }
+  } catch (error) {
+    console.error('Failed to load hot problems:', error)
+    fetchedHotProblems.value = [] // 出错时清空
+  } finally {
+    isLoadingHotProblems.value = false
+  }
 })
 
 // --- 辅助函数 ---
@@ -144,8 +156,6 @@ const getTooltipContent = (day: { date: string; count: number }) => {
   return `${day.date}: ${day.count} 次提交`
 }
 
-// --- 重写计算属性 ---
-
 // 计算每周的日期数组 (核心修改)
 const weeks = computed(() => {
   if (!userId.value || (submissionCalendarData.value.length === 0 && !isLoadingCalendar.value)) {
@@ -156,10 +166,12 @@ const weeks = computed(() => {
   const result: { date: string; count: number }[][] = []
   // 使用 API 返回的 submitDate
   const dataMap = new Map(
-    submissionCalendarData.value.map((d: { submitDate: any; count: any }) => [
-      d.submitDate,
-      d.count ?? 0
-    ])
+    submissionCalendarData.value
+      .filter((d: API.DailySubmissionStat) => d.submitDate !== undefined) // 过滤掉 submitDate 为 undefined 的项
+      .map((d: API.DailySubmissionStat) => [
+        d.submitDate!, // 使用非空断言，因为已经过滤
+        d.count ?? 0
+      ] as [string, number]) // 添加类型断言
   )
   const allDaysInRange: { date: string; count: number }[] = []
 
@@ -227,7 +239,7 @@ const calendarMonths = computed(() => {
 
 // 计算活跃天数 (改为计算属性)
 const activeDaysCount = computed(() => {
-  return submissionCalendarData.value.filter(day => (day.count ?? 0) > 0).length
+  return submissionCalendarData.value.filter((day: API.DailySubmissionStat) => (day.count ?? 0) > 0).length
 })
 
 // 跳转到题目页面
@@ -243,16 +255,42 @@ const goToProblemBank = () => {
 // 获取难度对应的样式
 const getDifficultyStyle = (difficulty: string) => {
   switch (difficulty) {
-    case 'easy':
+    case 'EASY':
       return { color: '#00b42a', text: '简单' }
-    case 'medium':
+    case 'MEDIUM':
       return { color: '#ff7d00', text: '中等' }
-    case 'hard':
+    case 'HARD':
       return { color: '#f53f3f', text: '困难' }
     default:
       return { color: '#86909c', text: '未知' }
   }
 }
+
+// 跳转到积分排行榜页面
+const goToScoreRankAll = () => {
+  // router.push('/score-rank')
+  Message.info('暂未开放')
+}
+
+// 处理后的热门题目数据，用于展示 (新增)
+const hotProblemsForDisplay = computed(() => {
+  return fetchedHotProblems.value.map((problem: API.HotProblemVo) => {
+    const tagsArray = problem.tags ? problem.tags.split(',').map((tag: string) => tag.trim()).filter((tag: string) => tag) : []
+    let acceptanceRate = 'N/A'
+    if (problem.submitNum && problem.submitNum > 0) {
+      acceptanceRate = ((problem.acceptedNum / problem.submitNum) * 100).toFixed(0) + '%'
+    } else if (problem.submitNum === 0) {
+        acceptanceRate = '0%'
+    }
+
+    return {
+      ...problem, // 保留原始字段，如 id, title, difficulty
+      id: problem.id, // 确保 id 存在，HotProblemVo 中已有 id
+      tags: tagsArray,
+      acceptance: acceptanceRate
+    }
+  })
+})
 </script>
 
 <template>
@@ -283,12 +321,12 @@ const getDifficultyStyle = (difficulty: string) => {
           <template #extra>
             <a-button type="text" @click="goToProblemBank">查看更多</a-button>
           </template>
-          <a-list :data="hotProblems">
+          <a-list :data="hotProblemsForDisplay" :loading="isLoadingHotProblems">
             <template #item="{ item }">
-              <a-list-item class="problem-item" @click="goToProblem(item.id)">
+              <a-list-item class="problem-item" @click="goToProblem(item.problemId)">
                 <div class="problem-info">
                   <div class="problem-title">
-                    <span class="problem-id">{{ item.id }}.</span>
+                    <span class="problem-id">{{ item.problemId }}.</span>
                     {{ item.title }}
                   </div>
                   <div class="problem-details">
@@ -309,17 +347,18 @@ const getDifficultyStyle = (difficulty: string) => {
         <!-- 排行榜部分 -->
         <a-card class="section-card" title="排行榜 (Top 5)" :bordered="false">
           <template #extra>
-            <a-button type="text">完整榜单</a-button>
+            <a-button type="text" @click="goToScoreRankAll">完整榜单</a-button>
           </template>
           <a-table
             :columns="[
-              { title: '排名', dataIndex: 'rank', width: 70 },
+              { title: '排名', dataIndex: 'rank', width: 70, align: 'center' },
               { title: '用户名', dataIndex: 'username', ellipsis: true },
-              { title: '已解决', dataIndex: 'solvedCount', width: 100 },
-              { title: '评分', dataIndex: 'rating', width: 100 }
+              { title: '通过数', dataIndex: 'submitCount', width: 100, align: 'center' },
+              { title: '积分', dataIndex: 'score', width: 100, align: 'center' }
             ]"
-            :data="leaderboard"
+            :data="topUsers"
             :pagination="false"
+            :loading="isLoadingLeaderboard" 
           />
         </a-card>
       </div>

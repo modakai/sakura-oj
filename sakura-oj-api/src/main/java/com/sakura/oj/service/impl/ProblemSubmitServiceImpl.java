@@ -201,6 +201,11 @@ public class ProblemSubmitServiceImpl extends ServiceImpl<ProblemSubmitMapper, P
         return baseMapper.selectSubmissionScore(pageSize);
     }
 
+    @Override
+    public List<Long> getHotProblemIds(Long periodDays, Long limit) {
+        return baseMapper.selectHotProblemIds(periodDays, limit);
+    }
+
 }
 
 

@@ -15,6 +15,7 @@ import com.sakura.oj.model.dto.judge.JudgeCaseAddRequest;
 import com.sakura.oj.model.dto.problem.ProblemQueryRequest;
 import com.sakura.oj.model.entity.*;
 import com.sakura.oj.model.enums.ProblemStatusEnum;
+import com.sakura.oj.model.vo.HotProblemVo;
 import com.sakura.oj.model.vo.ProblemVO;
 import com.sakura.oj.service.ProblemJudgeCaseService;
 import com.sakura.oj.service.ProblemService;
@@ -238,5 +239,13 @@ public class ProblemServiceImpl extends ServiceImpl<ProblemMapper, Problem> impl
         }
 
         return false;
+    }
+
+    @Override
+    public List<HotProblemVo> getHotProblems(List<Long> hotProblemIds) {
+        if (CollUtil.isEmpty(hotProblemIds)) {
+            return List.of();
+        }
+        return baseMapper.selectHotProblems(hotProblemIds);
     }
 }

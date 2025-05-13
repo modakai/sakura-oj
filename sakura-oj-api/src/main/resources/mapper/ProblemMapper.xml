@@ -59,4 +59,31 @@
             p.is_delete = 0
         </where>
     </select>
+    <select id="selectHotProblems" resultType="com.sakura.oj.model.vo.HotProblemVo">
+        SELECT
+        p.id AS problem_id,
+        p.title,
+        p.difficulty,
+        p.submit_num,
+        p.accepted_num,
+        GROUP_CONCAT(t.name SEPARATOR ',') AS tags
+        FROM
+        problem p
+        LEFT JOIN
+        problem_tag pt ON p.id = pt.problem_id
+        LEFT JOIN
+        tag t ON pt.tag_id = t.id
+        <where>
+            <if test="list != null and list.size() > 0">
+                p.id IN
+                <foreach collection="list" item="id" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+            </if>
+            AND p.status = 1
+            AND p.is_delete = 0
+        </where>
+        GROUP BY
+        p.id, p.title, p.difficulty, p.submit_num, p.accepted_num
+    </select>
 </mapper>

@@ -92,6 +92,7 @@ auth:
     - /**/auth/register
     - /**/auth/logout
     - /**/list/page/vo
+    - /**/statistic/**
     - /doc.html
     - /swagger-resources
     - /v3/api-docs

@@ -328,6 +328,33 @@ declare namespace API {
       // 这里为了方便调用，暂时都列出。
   }
 
+  /** 获取积分排行榜参数 */
+  interface ScoreRankParams {
+    pageSize?: number;
+  }
+  interface UserRankVo {
+    userId: number;
+    username: string;
+    submitCount: number;
+    score: number;
+    rank: number;
+  }
+
+  /** 获取热门题目参数 */
+  interface HotProblemParams {
+    limit?: number;
+    periodDays?: number;
+  }
+
+  interface HotProblemVo {
+    id: number;
+    title: string;
+    submitNum: number;
+    acceptedNum: number;
+    tags: string; // 逗号分隔的标签
+    difficulty: string;
+  }
+
   // 为了向后兼容，保留原有的类型引用方式
   // 这些类型只是对 Problem 命名空间中对应类型的引用
   interface JudgeConfig extends Problem.JudgeConfig {}

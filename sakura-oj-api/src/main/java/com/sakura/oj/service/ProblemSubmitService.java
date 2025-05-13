@@ -73,4 +73,13 @@ public interface ProblemSubmitService extends IService<ProblemSubmit> {
     List<DailySubmissionStat> getSubmissionStats(Long userId, LocalDate startDate, LocalDate endDate);
 
     List<UserRankVo> getScoreRank(Long pageSize);
+
+    /**
+     * 获取热门题目id列表
+     *
+     * @param periodDays 最多天数
+     * @param limit      限制
+     * @return 热门题目id列表
+     */
+    List<Long> getHotProblemIds(Long periodDays, Long limit);
 }

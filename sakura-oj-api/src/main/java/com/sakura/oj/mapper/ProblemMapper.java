@@ -4,7 +4,10 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.sakura.oj.model.dto.problem.ProblemQueryRequest;
 import com.sakura.oj.model.entity.Problem;
+import com.sakura.oj.model.vo.HotProblemVo;
 import org.apache.ibatis.annotations.Param;
+
+import java.util.List;
 
 /**
  * @author Sakura
@@ -23,6 +26,14 @@ public interface ProblemMapper extends BaseMapper<Problem> {
      * @return 分页题目列表
      */
     Page<Problem> selectPageWithAll(Page<Problem> page, @Param("query") ProblemQueryRequest problemQueryRequest);
+
+    /**
+     * 获取最热门的题目
+     *
+     * @param hotProblemIds 热门题目id
+     * @return 最热门的题目
+     */
+    List<HotProblemVo> selectHotProblems(List<Long> hotProblemIds);
 }
 
 

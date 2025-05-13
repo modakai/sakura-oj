@@ -20,6 +20,15 @@ public interface ProblemSubmitMapper extends BaseMapper<ProblemSubmit> {
     List<DailySubmissionStat> selectSubmissionStats(@Param("userId") Long userId, @Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
 
     List<UserRankVo> selectSubmissionScore(@Param("pageSize") Long pageSize);
+
+    /**
+     * 返回对应的热门题目id
+     *
+     * @param periodDays 时间
+     * @param limit      限制
+     * @return 热门题目id
+     */
+    List<Long> selectHotProblemIds(@Param("periodDays") Long periodDays, @Param("limit") Long limit);
 }
 
 

@@ -7,6 +7,7 @@ import com.sakura.oj.model.dto.judge.JudgeCaseAddRequest;
 import com.sakura.oj.model.dto.problem.ProblemQueryRequest;
 import com.sakura.oj.model.entity.Problem;
 import com.sakura.oj.model.enums.ProblemStatusEnum;
+import com.sakura.oj.model.vo.HotProblemVo;
 import com.sakura.oj.model.vo.ProblemVO;
 
 import javax.servlet.http.HttpServletRequest;
@@ -78,4 +79,12 @@ public interface ProblemService extends IService<Problem> {
      * @return 是否成功
      */
     boolean updateProblemStatus(Long id, ProblemStatusEnum problemStatusEnum);
+
+    /**
+     * 获取热门题目列表
+     *
+     * @param hotProblemIds 热门题目id列表
+     * @return 热门题目列表
+     */
+    List<HotProblemVo> getHotProblems(List<Long> hotProblemIds);
 }
