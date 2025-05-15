@@ -310,6 +310,11 @@ declare namespace API {
       content: string
       tags?: number[]
     }
+
+    interface UserLanguageSubmitVo {
+      language: string
+      submitCount: number
+    }
   }
 
    /** 每日提交统计 */

@@ -19,6 +19,7 @@ import com.sakura.oj.model.entity.ProblemSubmit;
 import com.sakura.oj.model.vo.LoginUserVO;
 import com.sakura.oj.model.vo.ProblemSubmitVo;
 import com.sakura.oj.model.vo.SubmitVo;
+import com.sakura.oj.model.vo.UserLanguageSubmitVo;
 import com.sakura.oj.service.ProblemSubmitService;
 import com.sakura.oj.utils.UserHolder;
 import org.springframework.beans.BeanUtils;
@@ -142,5 +143,16 @@ public class ProblemSubmitController {
         return ResultUtils.success(result);
     }
 
+    /**
+     * 获取用户提交语言数量
+     *
+     * @return {@link BaseResponse}<{@link UserLanguageSubmitVo}>
+     */
+    @GetMapping("get/language/submit/count")
+    public BaseResponse<List<UserLanguageSubmitVo>> getLanguageSubmitCount() {
+        Long userId = UserHolder.getUserId();
+        List<UserLanguageSubmitVo> list = problemSubmitService.getLanguageSubmitCounts(userId);
+        return ResultUtils.success(list);
+    }
 
 }

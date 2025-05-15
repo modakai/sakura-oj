@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { getSubmissionStatsApi } from '@/api/problem/stats';
 import { ref, computed, onMounted, watch } from 'vue';
+import { useUserStore } from '@/stores/user';
+import { getUserLanguageSubmitApi } from '@/api/problem/submit';
 
-const languageData = [
-  { label: 'Java', value: 200 },
-  { label: 'Python', value: 200 },
-  { label: 'C', value: 200 }
-]
+const userStore = useUserStore();
+const languageData = ref<API.Problem.UserLanguageSubmitVo[]>([]);
 
 const selectedYear = ref(0); // 0 for "Past year", otherwise specific year
 
@@ -246,8 +245,16 @@ const updateCalendarData = async () => {
   }
 };
 
+const getUserLanguageSubmit = async () => {
+  const res = await getUserLanguageSubmitApi();
+  if (res.code === 0 && res.data) {
+    languageData.value = res.data;
+  }
+}
+
 onMounted(() => {
   updateCalendarData(); // 组件挂载时加载初始数据
+  getUserLanguageSubmit();
 });
 
 watch(selectedYear, () => {
@@ -261,10 +268,10 @@ watch(selectedYear, () => {
     <a-layout>
       <a-layout-header class="header">
         <div style="display: flex">
-          <a-avatar :size="64" shape="square">Arco</a-avatar>
+          <a-avatar :size="64" shape="square" :src="userStore.userInfo?.userAvatar"></a-avatar>
           <div class="account">
-            <a-typography-text> Arco Design </a-typography-text>
-            <a-typography-text type="secondary"> Secondary </a-typography-text>
+            <a-typography-text style="font-size: 20px; font-weight: 600"> {{ userStore.userInfo?.userName }} </a-typography-text>
+            <a-typography-text type="secondary"> {{ userStore.userInfo?.userAccount }} </a-typography-text>
           </div>
         </div>
       </a-layout-header>
@@ -275,14 +282,14 @@ watch(selectedYear, () => {
           <div class="profile">
             <a-typography-title :heading="6"> 个人简介 </a-typography-title>
             <a-typography-paragraph type="secondary" :ellipsis="{ rows: 2 }">
-              jhfakjhkga
+              {{ userStore.userInfo?.userProfile }}
             </a-typography-paragraph>
           </div>
           <a-divider />
           <a-descriptions size="small" title="语言" :column="1" :align="{ value: 'right' }">
-            <a-descriptions-item v-for="item of languageData" :label="item.label">
+            <a-descriptions-item v-for="item of languageData" :label="item.language">
               <p style="margin: 0%">
-                通过数：<a-tag>{{ item.value }}</a-tag>
+                通过数：<a-tag>{{ item.submitCount }}</a-tag>
               </p>
             </a-descriptions-item>
           </a-descriptions>
@@ -309,11 +316,8 @@ watch(selectedYear, () => {
               </div>
             </a-col>
             <a-col :span="12">
-              <a-card title="Arco Card" :bordered="false" :style="{ width: '100%' }">
-                <template #extra>
-                  <a-link>More</a-link>
-                </template>
-                Card content
+              <a-card title="待开发" :bordered="false" :style="{ width: '100%' }">
+                功能待定
               </a-card>
             </a-col>
           </a-row>

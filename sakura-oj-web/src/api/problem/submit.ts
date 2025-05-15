@@ -24,3 +24,10 @@ export const getSubmitListPageVoApi = (params: API.Problem.SubmitQueryRequest) =
 export const getSubmitDetailApi = (id: number) => {
   return useGet<API.Problem.SubmitVo>(`/problem/submit/get/${id}`)
 } 
+
+/**
+ * 获取用户语言提交统计
+ */
+export const getUserLanguageSubmitApi = () => {
+  return useGet<API.Problem.UserLanguageSubmitVo[]>(`/problem/get/language/submit/count`)
+} 

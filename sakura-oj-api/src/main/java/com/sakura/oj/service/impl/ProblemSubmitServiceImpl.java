@@ -206,6 +206,11 @@ public class ProblemSubmitServiceImpl extends ServiceImpl<ProblemSubmitMapper, P
         return baseMapper.selectHotProblemIds(periodDays, limit);
     }
 
+    @Override
+    public List<UserLanguageSubmitVo> getLanguageSubmitCounts(Long userId) {
+        return baseMapper.selectLanguageSubmitCounts(userId);
+    }
+
 }
 
 

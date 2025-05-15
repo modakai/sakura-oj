@@ -22,6 +22,11 @@ public class LoginUserVO implements Serializable {
      * 用户昵称
      */
     private String userName;
+
+    /**
+     * 账号
+     */
+    private String userAccount;
     /**
      * 用户头像
      */

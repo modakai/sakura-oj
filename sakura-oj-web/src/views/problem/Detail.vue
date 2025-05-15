@@ -175,7 +175,6 @@ import {
   IconHistory,
   IconPlayArrow,
   IconCheck,
-  IconLoading
 } from '@arco-design/web-vue/es/icon'
 import { Tag, Message } from '@arco-design/web-vue'
 import { problemSubmitApi, getSubmitDetailApi, getSubmitListPageVoApi } from '@/api/problem/submit'

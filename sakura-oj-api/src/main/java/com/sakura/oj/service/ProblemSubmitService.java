@@ -6,10 +6,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.sakura.oj.model.dto.problem.ProblemSubmitRequest;
 import com.sakura.oj.model.dto.submit.SubmitQueryRequest;
 import com.sakura.oj.model.entity.ProblemSubmit;
-import com.sakura.oj.model.vo.DailySubmissionStat;
-import com.sakura.oj.model.vo.ProblemSubmitVo;
-import com.sakura.oj.model.vo.SubmitVo;
-import com.sakura.oj.model.vo.UserRankVo;
+import com.sakura.oj.model.vo.*;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -82,4 +79,12 @@ public interface ProblemSubmitService extends IService<ProblemSubmit> {
      * @return 热门题目id列表
      */
     List<Long> getHotProblemIds(Long periodDays, Long limit);
+
+    /**
+     * 获取用户编程语言提交数量
+     *
+     * @param userId 用户id
+     * @return 用户编程语言提交数量
+     */
+    List<UserLanguageSubmitVo> getLanguageSubmitCounts(Long userId);
 }
