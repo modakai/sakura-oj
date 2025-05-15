@@ -31,3 +31,10 @@ export const getSubmitDetailApi = (id: number) => {
 export const getUserLanguageSubmitApi = () => {
   return useGet<API.Problem.UserLanguageSubmitVo[]>(`/problem/get/language/submit/count`)
 } 
+
+/**
+ * 获取最近提交的题目列表
+ */
+export const getRecentlySubmittedListApi = () => {
+  return useGet<API.Problem.RecentPassVo[]>(`/problem/get/recently/submit/list`)
+}

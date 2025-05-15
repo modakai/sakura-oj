@@ -16,10 +16,7 @@ import com.sakura.oj.model.dto.problem.ProblemQueryRequest;
 import com.sakura.oj.model.dto.problem.ProblemSubmitRequest;
 import com.sakura.oj.model.dto.submit.SubmitQueryRequest;
 import com.sakura.oj.model.entity.ProblemSubmit;
-import com.sakura.oj.model.vo.LoginUserVO;
-import com.sakura.oj.model.vo.ProblemSubmitVo;
-import com.sakura.oj.model.vo.SubmitVo;
-import com.sakura.oj.model.vo.UserLanguageSubmitVo;
+import com.sakura.oj.model.vo.*;
 import com.sakura.oj.service.ProblemSubmitService;
 import com.sakura.oj.utils.UserHolder;
 import org.springframework.beans.BeanUtils;
@@ -152,6 +149,18 @@ public class ProblemSubmitController {
     public BaseResponse<List<UserLanguageSubmitVo>> getLanguageSubmitCount() {
         Long userId = UserHolder.getUserId();
         List<UserLanguageSubmitVo> list = problemSubmitService.getLanguageSubmitCounts(userId);
+        return ResultUtils.success(list);
+    }
+
+    /**
+     * 获取最近通过的题目提交列表
+     *
+     * @return {@link BaseResponse}<{@link List<SubmitVo>}>
+     */
+    @GetMapping("get/recently/submit/list")
+    public BaseResponse<List<RecentPassVo>> getRecentlySubmittedList() {
+        Long userId = UserHolder.getUserId();
+        List<RecentPassVo> list = problemSubmitService.getRecentlySubmittedList(userId);
         return ResultUtils.success(list);
     }
 

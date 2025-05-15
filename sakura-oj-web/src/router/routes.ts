@@ -107,6 +107,16 @@ export const routes: RouteRecordRaw[] = [
           isLogin: false,
           hidden: true
         }
+      },
+      {
+        path: '/submission-detail/:submissionId',
+        name: 'submissionDetail',
+        component: () => import('@/views/submission/SubmissionDetail.vue'),
+        meta: {
+          title: '提交详情',
+          isLogin: true,
+          hidden: true
+        }
       }
     ]
   }

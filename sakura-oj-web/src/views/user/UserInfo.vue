@@ -2,10 +2,19 @@
 import { getSubmissionStatsApi } from '@/api/problem/stats';
 import { ref, computed, onMounted, watch } from 'vue';
 import { useUserStore } from '@/stores/user';
-import { getUserLanguageSubmitApi } from '@/api/problem/submit';
+import { getUserLanguageSubmitApi, getRecentlySubmittedListApi } from '@/api/problem/submit';
+import { useRouter } from 'vue-router';
+import dayjs from 'dayjs';
+import relativeTime from 'dayjs/plugin/relativeTime';
+import 'dayjs/locale/zh-cn'; // 导入中文语言包
+
+dayjs.extend(relativeTime);
+dayjs.locale('zh-cn'); // 设置 dayjs 使用中文
 
 const userStore = useUserStore();
 const languageData = ref<API.Problem.UserLanguageSubmitVo[]>([]);
+const recentlySubmittedList = ref<API.Problem.RecentPassVo[]>([]);
+const router = useRouter();
 
 const selectedYear = ref(0); // 0 for "Past year", otherwise specific year
 
@@ -252,13 +261,39 @@ const getUserLanguageSubmit = async () => {
   }
 }
 
+const fetchRecentlySubmitted = async () => {
+  try {
+    const res = await getRecentlySubmittedListApi();
+    if (res.code === 0 && res.data) {
+      recentlySubmittedList.value = res.data;
+    } else {
+      console.error('Failed to fetch recently submitted list:', res.message);
+    }
+  } catch (error) {
+    console.error('Error fetching recently submitted list:', error);
+  }
+};
+
+const formatRelativeTime = (dateTimeString?: string) => {
+  if (!dateTimeString) return '';
+  return dayjs(dateTimeString).fromNow();
+};
+
+const goToSubmissionDetail = (submissionId?: string) => {
+  if (submissionId) {
+    const routeData = router.resolve(`/submission-detail/${submissionId}`);
+    window.open(routeData.href, '_blank');
+  }
+};
+
 onMounted(() => {
-  updateCalendarData(); // 组件挂载时加载初始数据
+  updateCalendarData(); 
   getUserLanguageSubmit();
+  fetchRecentlySubmitted();
 });
 
 watch(selectedYear, () => {
-  updateCalendarData(); // 年份选择变化时重新加载数据
+  updateCalendarData(); 
 });
 
 </script>
@@ -405,15 +440,21 @@ watch(selectedYear, () => {
                 <a-tabs>
                   <a-tab-pane key="1">
                     <template #title> <icon-calendar /> 最近通过 </template>
-                    <a-list>
-                      <a-list-item v-for="idx in 4" :key="idx">
-                        <a-list-item-meta title="116. 填充每个节点的下一个右侧节点指针">
+                    <a-list class="zebra-list"> <template #header />
+                      <a-list-item 
+                        v-for="(item, index) in recentlySubmittedList" 
+                        :key="item.submissionId" 
+                        @click="goToSubmissionDetail(item.submissionId)"
+                        style="cursor: pointer;"
+                        :class="{ 'striped-item': index % 2 !== 0 }"
+                      >
+                        <a-list-item-meta :title="item.title">
                         </a-list-item-meta>
                         <template #extra>
                           <a-typography-text
                             type="secondary"
-                            style="font-size: 12px; color: #3c3c4399"
-                            >8 个小时前</a-typography-text
+                            style="font-size: 12px"
+                            >{{ formatRelativeTime(item.passTime) }}</a-typography-text
                           >
                         </template>
                       </a-list-item>
@@ -610,5 +651,15 @@ p {
 :deep(.arco-spin) {
   min-height: 150px; /* 根据日历实际高度调整，防止加载时塌陷 */
   display: block;
+}
+
+/* 新增斑马纹样式 */
+:deep(.zebra-list .arco-list-item.striped-item) {
+  background-color: #f7f8fa; /* 你可以根据需要调整这个颜色 */
+}
+
+:deep(.zebra-list .arco-list-item) {
+  padding-top: 10px; /* 调整列表项的上下内边距 */
+  padding-bottom: 10px;
 }
 </style>

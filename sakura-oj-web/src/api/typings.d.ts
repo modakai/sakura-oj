@@ -315,6 +315,13 @@ declare namespace API {
       language: string
       submitCount: number
     }
+
+    interface RecentPassVo {
+      submissionId: number
+      problemId: number
+      title: string
+      passTime: string
+    }
   }
 
    /** 每日提交统计 */

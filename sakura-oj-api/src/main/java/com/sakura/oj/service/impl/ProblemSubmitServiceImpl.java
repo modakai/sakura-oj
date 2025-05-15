@@ -2,9 +2,11 @@ package com.sakura.oj.service.impl;
 
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sakura.oj.common.ErrorCode;
+import com.sakura.oj.constant.CommonConstant;
 import com.sakura.oj.exception.BusinessException;
 import com.sakura.oj.judge.codesandbox.model.JudgeInfo;
 import com.sakura.oj.mapper.ProblemSubmitMapper;
@@ -19,9 +21,11 @@ import com.sakura.oj.model.vo.*;
 import com.sakura.oj.service.ProblemService;
 import com.sakura.oj.service.ProblemSubmitService;
 import com.sakura.oj.service.UserService;
+import com.sakura.oj.utils.SqlUtils;
 import com.sakura.oj.utils.UserHolder;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,6 +54,27 @@ public class ProblemSubmitServiceImpl extends ServiceImpl<ProblemSubmitMapper, P
 
     @Resource
     private ProblemSubmitMapper baseMapper;
+
+    /**
+     * 将字符串字段名映射到 SFunction
+     *
+     * @param sortField 排序字段字符串
+     * @return 对应的 SFunction，如果字段无效则返回 null
+     */
+    private static SFunction<ProblemSubmit, ?> mapFieldStringToSFunction(String sortField) {
+        if (StringUtils.isBlank(sortField)) {
+            return null;
+        }
+        return switch (sortField) {
+            case "createTime" -> ProblemSubmit::getCreateTime;
+            case "updateTime" -> ProblemSubmit::getUpdateTime;
+            // 如果有其他需要排序的字段，请在此处添加 case
+            default ->
+                // 对于无法识别的字段，可以返回 null 或者一个默认排序字段
+                // 返回 null 的话，调用方需要处理这种情况
+                    null;
+        };
+    }
 
     // todo 后期使用redis做幂等，多次提交拦截，让数据库只生成一条记录，避免重复提交
     @Override
@@ -136,13 +161,22 @@ public class ProblemSubmitServiceImpl extends ServiceImpl<ProblemSubmitMapper, P
         Long problemId = submitQueryRequest.getProblemId();
         String language = submitQueryRequest.getLanguage();
         Integer status = submitQueryRequest.getStatus();
-
+        String sortField = submitQueryRequest.getSortField();
+        String sortOrder = submitQueryRequest.getSortOrder();
 
         LambdaQueryWrapper<ProblemSubmit> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(ObjectUtils.isNotEmpty(id), ProblemSubmit::getId, id);
         queryWrapper.eq(ObjectUtils.isNotEmpty(problemId), ProblemSubmit::getProblemId, problemId);
         queryWrapper.eq(ObjectUtils.isNotEmpty(language), ProblemSubmit::getLanguage, language);
         queryWrapper.eq(ObjectUtils.isNotEmpty(status), ProblemSubmit::getStatus, status);
+
+        // 假设有一个方法将字符串字段名转换为 SFunction
+        SFunction<ProblemSubmit, ?> columnToOrderBy = mapFieldStringToSFunction(sortField);
+        boolean applySort = SqlUtils.validSortField(sortField);
+
+        queryWrapper.orderBy(applySort,
+                CommonConstant.SORT_ORDER_ASC.equals(sortOrder),
+                columnToOrderBy); // 提供实际的列
         return queryWrapper;
     }
 
@@ -211,6 +245,10 @@ public class ProblemSubmitServiceImpl extends ServiceImpl<ProblemSubmitMapper, P
         return baseMapper.selectLanguageSubmitCounts(userId);
     }
 
+    @Override
+    public List<RecentPassVo> getRecentlySubmittedList(Long userId) {
+        return baseMapper.selectRecentlySubmittedList(userId);
+    }
 }
 
 

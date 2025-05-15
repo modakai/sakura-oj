@@ -87,4 +87,12 @@ public interface ProblemSubmitService extends IService<ProblemSubmit> {
      * @return 用户编程语言提交数量
      */
     List<UserLanguageSubmitVo> getLanguageSubmitCounts(Long userId);
+
+    /**
+     * 获取最近提交的题目列表
+     *
+     * @param userId 用户id
+     * @return 列表
+     */
+    List<RecentPassVo> getRecentlySubmittedList(Long userId);
 }

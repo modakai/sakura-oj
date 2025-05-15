@@ -3,6 +3,7 @@ package com.sakura.oj.mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.sakura.oj.model.entity.ProblemSubmit;
 import com.sakura.oj.model.vo.DailySubmissionStat;
+import com.sakura.oj.model.vo.RecentPassVo;
 import com.sakura.oj.model.vo.UserLanguageSubmitVo;
 import com.sakura.oj.model.vo.UserRankVo;
 import org.apache.ibatis.annotations.Param;
@@ -40,6 +41,14 @@ public interface ProblemSubmitMapper extends BaseMapper<ProblemSubmit> {
      */
     @Select("select language, count(*) as submit_count from problem_submit where user_id = #{userId} group by language order by submit_count desc")
     List<UserLanguageSubmitVo> selectLanguageSubmitCounts(@Param("userId") Long userId);
+
+    /**
+     * 最近提交的题目
+     *
+     * @param userId 用户id
+     * @return 结果
+     */
+    List<RecentPassVo> selectRecentlySubmittedList(Long userId);
 }
 
 

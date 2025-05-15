@@ -57,4 +57,21 @@
         ORDER BY recent_submission_count DESC
         LIMIT #{limit};
     </select>
+    <select id="selectRecentlySubmittedList" resultType="com.sakura.oj.model.vo.RecentPassVo">
+        select p.id as problem_id,
+               last_pass_submission.submission_id,
+               p.title,
+               last_pass_submission.pass_time
+        from problem p
+                 join (-- 选取每个题目的最新通过记录
+            SELECT ps.id                                                                       AS submission_id,
+                   ps.problem_id,
+                   ps.update_time                                                              AS pass_time, -- 题目通过的时间，假设 update_time 记录的是最终判题状态更新时间
+                   ROW_NUMBER() OVER (PARTITION BY ps.problem_id ORDER BY ps.update_time DESC) as rn
+            FROM problem_submit ps
+            WHERE ps.user_id = 1
+              and ps.status = 2) last_pass_submission
+                      ON p.id = last_pass_submission.problem_id and last_pass_submission.rn = 1
+        order by pass_time desc
+    </select>
 </mapper>
