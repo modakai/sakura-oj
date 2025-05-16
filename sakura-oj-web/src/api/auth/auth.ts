@@ -30,3 +30,12 @@ export function getUserInfoApi() {
     return useGet<API.LoginUser>('/auth/userinfo')
 }
 
+/**
+ * 更新用户信息
+ * @param params 
+ * @returns 
+ */
+export function updateUserInfoApi(params: API.UserUpdateMyRequest) {
+    return usePost<boolean, API.UserUpdateMyRequest>('/user/update/my', params)
+}
+

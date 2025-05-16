@@ -90,6 +90,12 @@ declare namespace API {
     userRole?: string
   }
 
+  interface UserUpdateMyRequest {
+    userName?: string
+    userAvatar?: string
+    userProfile?: string
+  }
+
   interface Tag {
     id: number;
     name: string;

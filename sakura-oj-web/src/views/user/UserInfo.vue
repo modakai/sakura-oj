@@ -7,6 +7,15 @@ import { useRouter } from 'vue-router';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import 'dayjs/locale/zh-cn'; // 导入中文语言包
+import { Message } from '@arco-design/web-vue';
+// Attempting a more general import if specific path fails for TS resolution
+import { uploadImage } from '@/api/oss/oss';
+import { updateUserInfoApi } from '@/api/auth/auth';
+
+// Alias for consistency if needed, or use UploadRequestOption directly
+type RequestOption = UploadRequestOption;
+// UploadUserFile is often used for the file item in Arco
+type FileItem = UploadUserFile;
 
 dayjs.extend(relativeTime);
 dayjs.locale('zh-cn'); // 设置 dayjs 使用中文
@@ -296,6 +305,80 @@ watch(selectedYear, () => {
   updateCalendarData(); 
 });
 
+const customUploadRequest = async (options: RequestOption) => {
+  const { fileItem, onSuccess, onError, onProgress } = options;
+  // fileItem is now of type FileItem (aliased UploadUserFile), which should have a .file property
+  const file = fileItem.file; 
+
+  if (!file) {
+    Message.error('未选择文件');
+    onError(new Error('未选择文件')); 
+    return { abort: () => {} };
+  }
+
+  const formData = new FormData();
+  formData.append('file', file);
+  
+  // Pass fileItem to onProgress. It should be compatible with UploadUserFile.
+  if (onProgress) onProgress(0.1, fileItem); 
+
+  try {
+    if (onProgress) onProgress(0.3, fileItem);
+    const uploadRes = await uploadImage(formData); 
+    if (onProgress) onProgress(0.7, fileItem);
+
+    if (uploadRes.code === 0 && typeof uploadRes.data === 'string') {
+      const newAvatarUrl = uploadRes.data;
+
+      if (userStore.userInfo) {
+        const currentUserInfoState = { ...userStore.userInfo }; 
+
+        const updateParams: API.UserUpdateMyRequest = {
+          userName: currentUserInfoState.userName,
+          userProfile: currentUserInfoState.userProfile,
+          userAvatar: newAvatarUrl,
+        } as API.UserUpdateMyRequest;
+
+        userStore.userInfo = { ...currentUserInfoState, userAvatar: newAvatarUrl };
+
+        try {
+          const backendUpdateRes = await updateUserInfoApi(updateParams);
+
+          if (backendUpdateRes.code === 0 && backendUpdateRes.data === true) {
+            Message.success('头像更新成功！');
+            onSuccess(newAvatarUrl); 
+          } else {
+            Message.error(backendUpdateRes.message || '更新用户信息失败');
+            userStore.userInfo = currentUserInfoState; 
+            onError(new Error(backendUpdateRes.message || '更新用户信息失败'));
+          }
+        } catch (updateError: any) {
+          Message.error(updateError.message || '更新用户信息接口调用失败');
+          userStore.userInfo = currentUserInfoState; 
+          onError(updateError); 
+        }
+      } else {
+        Message.error('用户信息未加载，无法更新头像');
+        onError(new Error('用户信息未加载'));
+      }
+    } else {
+      Message.error(uploadRes.message || '图片上传失败');
+      onError(new Error(uploadRes.message || '图片上传失败'));
+    }
+    if (onProgress) onProgress(1, fileItem); 
+  } catch (error: any) {
+    Message.error(error.message || '图片上传或用户更新处理失败');
+    onError(error); 
+    if (onProgress) onProgress(1, fileItem); 
+  }
+
+  return {
+    abort: () => {
+      console.log('Upload aborted.');
+    },
+  };
+};
+
 </script>
 
 <template>
@@ -303,7 +386,21 @@ watch(selectedYear, () => {
     <a-layout>
       <a-layout-header class="header">
         <div style="display: flex">
-          <a-avatar :size="64" shape="square" :src="userStore.userInfo?.userAvatar"></a-avatar>
+          <a-upload
+            :show-file-list="false"
+            :custom-request="customUploadRequest"
+            accept="image/*"
+            class="avatar-uploader-trigger" 
+          >
+            <template #upload-button>
+              <div class="avatar-container" style="position: relative; display: inline-block; cursor: pointer;">
+                <a-avatar :size="64" shape="square" :image-url="userStore.userInfo?.userAvatar"></a-avatar>
+                <div class="avatar-overlay">
+                  <icon-edit /> 修改头像
+                </div>
+              </div>
+            </template>
+          </a-upload>
           <div class="account">
             <a-typography-text style="font-size: 20px; font-weight: 600"> {{ userStore.userInfo?.userName }} </a-typography-text>
             <a-typography-text type="secondary"> {{ userStore.userInfo?.userAccount }} </a-typography-text>
@@ -661,5 +758,32 @@ p {
 :deep(.zebra-list .arco-list-item) {
   padding-top: 10px; /* 调整列表项的上下内边距 */
   padding-bottom: 10px;
+}
+
+.avatar-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5); /* Semi-transparent black */
+  color: white;
+  display: flex;
+  flex-direction: column; /* Stack icon and text vertically */
+  justify-content: center;
+  align-items: center;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  border-radius: inherit; /* If avatar has rounded corners, overlay should too */
+  font-size: 12px; /* Adjust as needed */
+  border-radius: 2px;
+}
+
+.avatar-container:hover .avatar-overlay {
+  opacity: 1;
+}
+
+.avatar-overlay icon-edit {
+  margin-bottom: 4px; /* Space between icon and text */
 }
 </style>

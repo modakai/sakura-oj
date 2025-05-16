@@ -6,6 +6,7 @@ import com.sakura.oj.common.BaseResponse;
 import com.sakura.oj.common.DeleteRequest;
 import com.sakura.oj.common.ErrorCode;
 import com.sakura.oj.common.ResultUtils;
+import com.sakura.oj.constant.CommonConstant;
 import com.sakura.oj.constant.UserConstant;
 import com.sakura.oj.exception.BusinessException;
 import com.sakura.oj.exception.ThrowUtils;
@@ -14,9 +15,11 @@ import com.sakura.oj.model.dto.user.UserQueryRequest;
 import com.sakura.oj.model.dto.user.UserUpdateMyRequest;
 import com.sakura.oj.model.dto.user.UserUpdateRequest;
 import com.sakura.oj.model.entity.User;
+import com.sakura.oj.model.properties.AuthProperties;
 import com.sakura.oj.model.vo.LoginUserVO;
 import com.sakura.oj.model.vo.UserVO;
 import com.sakura.oj.service.UserService;
+import com.sakura.oj.utils.RedisUtil;
 import com.sakura.oj.utils.UserHolder;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -39,6 +42,9 @@ public class UserController {
 
     @Resource
     private UserService userService;
+
+    @Resource
+    private AuthProperties authProperties;
 
     // region 增删改查
 
@@ -184,7 +190,7 @@ public class UserController {
     /**
      * 更新个人信息
      *
-     * @param userUpdateMyRequest
+     * @param userUpdateMyRequest {@link UserUpdateMyRequest}
      * @return
      */
     @PostMapping("/update/my")
@@ -198,6 +204,20 @@ public class UserController {
         user.setId(loginUser.getId());
         boolean result = userService.updateById(user);
         ThrowUtils.throwIf(!result, ErrorCode.OPERATION_ERROR);
+
+        // 更新redis缓存
+        Long userId = loginUser.getId();
+        String userAccessKey = CommonConstant.AUTH_USER_KEY + userId;
+        String accessToken = RedisUtil.getCacheObject(userAccessKey);
+
+        User freshUser = userService.getById(userId);
+        LoginUserVO updatedLoginUserVO = userService.getLoginUserVO(freshUser);
+
+        String tokenLoginUserKey = CommonConstant.AUTH_TOKEN_KEY + accessToken;
+
+        RedisUtil.setCacheObject(tokenLoginUserKey, updatedLoginUserVO, authProperties.getTime(), authProperties.getUnit());
+        RedisUtil.setCacheObject(userAccessKey, accessToken, authProperties.getTime(), authProperties.getUnit());
+
         return ResultUtils.success(true);
     }
 }
