@@ -5,6 +5,9 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.sakura.oj.model.dto.solution.SolutionQueryRequest;
 import com.sakura.oj.model.entity.ProblemSolution;
 import com.sakura.oj.model.vo.ProblemSolutionVo;
+import com.sakura.oj.model.vo.RecentlySolutionVo;
+
+import java.util.List;
 
 /**
  * 题解服务
@@ -18,4 +21,12 @@ public interface ProblemSolutionService extends IService<ProblemSolution> {
      * @return 分页数据
      */
     Page<ProblemSolutionVo> listProblemSolutionVoByPage(SolutionQueryRequest solutionQueryRequest, Page<ProblemSolutionVo> page);
+
+    /**
+     * 获取最近提交的题解列表
+     *
+     * @return
+     */
+    List<RecentlySolutionVo> getRecentlySolutionList();
+
 }

@@ -3,6 +3,7 @@ import { getSubmissionStatsApi } from '@/api/problem/stats';
 import { ref, computed, onMounted, watch, reactive } from 'vue';
 import { useUserStore } from '@/stores/user';
 import { getUserLanguageSubmitApi, getRecentlySubmittedListApi } from '@/api/problem/submit';
+import { getRecentlyPublishedSolutionListApi } from '@/api/problem/solution';
 import { useRouter } from 'vue-router';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
@@ -437,6 +438,49 @@ const customUploadRequest = async (options: RequestOption) => {
   };
 };
 
+// --- Recently Passed & Solutions Tabs ---
+const activeTabKey = ref('1'); // Default to the first tab: "最近通过"
+const recentlyPublishedSolutions = ref<API.Problem.RecentlySolutionVo[]>([]);
+const solutionsLoaded = ref(false);
+const isLoadingSolutions = ref(false);
+
+const fetchRecentlyPublishedSolutions = async () => {
+  if (isLoadingSolutions.value) return;
+  isLoadingSolutions.value = true;
+  try {
+    const res = await getRecentlyPublishedSolutionListApi();
+    if (res.code === 0 && res.data) {
+      recentlyPublishedSolutions.value = res.data;
+      solutionsLoaded.value = true;
+    } else {
+      Message.error(res.message || '加载题解列表失败');
+      solutionsLoaded.value = false; // Allow retry by resetting loaded state on error
+    }
+  } catch (error: any) {
+    Message.error(error.message || '加载题解列表时发生网络错误');
+    solutionsLoaded.value = false; // Allow retry
+  } finally {
+    isLoadingSolutions.value = false;
+  }
+};
+
+const handleTabChange = (key: string | number) => {
+  const tabKey = String(key);
+  activeTabKey.value = tabKey;
+  if (tabKey === '2' && !solutionsLoaded.value && !isLoadingSolutions.value) {
+    fetchRecentlyPublishedSolutions();
+  }
+};
+
+const handleSolutionItemClick = (solution: API.Problem.RecentlySolutionVo) => {
+  if (solution.id) {
+    const routeData = router.resolve({ name: 'solutionDetail', params: { solutionId: solution.id } });
+    window.open(routeData.href, '_blank');
+  } else {
+    Message.error('无效的题解ID');
+  }
+};
+
 </script>
 
 <template>
@@ -592,14 +636,14 @@ const customUploadRequest = async (options: RequestOption) => {
           <a-row :gutter="20">
             <a-col :span="24">
               <a-card>
-                <a-tabs>
-                  <a-tab-pane key="1">
+                <a-tabs v-model:active-key="activeTabKey" @change="handleTabChange">
+                  <a-tab-pane key="1" :title="'最近通过'">
                     <template #title> <icon-calendar /> 最近通过 </template>
                     <a-list class="zebra-list"> <template #header />
                       <a-list-item 
                         v-for="(item, index) in recentlySubmittedList" 
                         :key="item.submissionId" 
-                        @click="goToSubmissionDetail(item.submissionId)"
+                        @click="goToSubmissionDetail(String(item.submissionId))"
                         style="cursor: pointer;"
                         :class="{ 'striped-item': index % 2 !== 0 }"
                       >
@@ -615,21 +659,37 @@ const customUploadRequest = async (options: RequestOption) => {
                       </a-list-item>
                     </a-list>
                   </a-tab-pane>
-                  <a-tab-pane key="2">
+                  <a-tab-pane key="2" :title="'题解'">
                     <template #title> <icon-clock-circle /> 题解 </template>
-                    <a-list>
-                      <a-list-item v-for="idx in 4" :key="idx">
-                        <a-list-item-meta title="116. 填充每个节点的下一个右侧节点指针">
-                        </a-list-item-meta>
-                        <template #actions>
-                          <a-space style="font-size: 12px; color: #3c3c4399">
-                            <span><icon-heart />83</span>
-                            <span><icon-star />{{ idx }}</span>
-                            <span><icon-message />Reply</span>
-                          </a-space>
-                        </template>
-                      </a-list-item>
-                    </a-list>
+                    <div v-if="activeTabKey === '2'"> 
+                      <a-spin :loading="isLoadingSolutions" style="width: 100%; min-height: 100px;">
+                        <a-list v-if="solutionsLoaded && recentlyPublishedSolutions.length > 0" class="zebra-list">
+                          <a-list-item
+                            v-for="solution in recentlyPublishedSolutions"
+                            :key="solution.id" 
+                            @click="handleSolutionItemClick(solution)" 
+                            style="cursor: pointer;" 
+                          >
+                            <a-list-item-meta :title="solution.title || '暂无标题'">
+                            </a-list-item-meta>
+                            <template #extra>
+                              <a-space size="large">
+                                <a-typography-text type="secondary">
+                                  <icon-eye /> {{ solution.views !== undefined ? solution.views : 'N/A' }} 浏览
+                                </a-typography-text>
+                              </a-space>
+                            </template>
+                          </a-list-item>
+                        </a-list>
+                        <a-empty v-else-if="solutionsLoaded && recentlyPublishedSolutions.length === 0" description="暂无最新题解" />
+                        <a-result v-else-if="!isLoadingSolutions && !solutionsLoaded" status="error" title="加载失败">
+                          <template #subtitle>请检查网络连接或稍后重试。</template>
+                          <template #extra>
+                            <a-button type="primary" @click="fetchRecentlyPublishedSolutions">重试</a-button>
+                          </template>
+                        </a-result>
+                      </a-spin>
+                    </div>
                   </a-tab-pane>
                 </a-tabs>
               </a-card>

@@ -1,4 +1,4 @@
-import  { usePost } from '@/utils/request'
+import  { useGet, usePost } from '@/utils/request'
 
 /**
  * 获取题解列表
@@ -17,5 +17,22 @@ export const getSolutionListPageVoApi = (params: API.Problem.SolutionQueryReques
 export const publishSolutionApi = (params: API.Problem.SolutionAddRequest) => {
   return usePost<API.Problem.SolutionVo, API.Problem.SolutionAddRequest>('/problem/solution/publish', params)
 }
+
+/**
+ * 获取最近发布的题解列表
+ */
+export const getRecentlyPublishedSolutionListApi = () => {
+  return useGet<API.Problem.RecentlySolutionVo[]>('/problem/solution/get/recently/list')
+}
+
+/**
+ * 获取题解详情
+ * @param params 题解id
+ * @returns 题解详情
+ */
+export const getSolutionDetailApi = (solutionId: string) => {
+  return useGet<API.Problem.SolutionVo, API.Problem.SolutionQueryRequest>('/problem/solution/get/detail/' + solutionId)
+}
+
 
 

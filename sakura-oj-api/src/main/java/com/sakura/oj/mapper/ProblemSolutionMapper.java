@@ -5,7 +5,11 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.sakura.oj.model.dto.solution.SolutionQueryRequest;
 import com.sakura.oj.model.entity.ProblemSolution;
 import com.sakura.oj.model.vo.ProblemSolutionVo;
+import com.sakura.oj.model.vo.RecentlySolutionVo;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+
+import java.util.List;
 
 /**
  * @author Sakura
@@ -23,6 +27,9 @@ public interface ProblemSolutionMapper extends BaseMapper<ProblemSolution> {
      * @return 分页
      */
     Page<ProblemSolutionVo> listProblemSolutionVoByPage(@Param("page") Page<ProblemSolutionVo> page, @Param("query") SolutionQueryRequest solutionQueryRequest);
+
+    @Select("SELECT id, title, views FROM problem_solution WHERE user_id = #{userId} ORDER BY update_time DESC LIMIT 5")
+    List<RecentlySolutionVo> getRecentlySolutionList(Long userId);
 }
 
 

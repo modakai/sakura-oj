@@ -289,6 +289,12 @@ declare namespace API {
       createTime: string
     }
 
+    interface RecentlySolutionVo {
+      id: string
+      title: string
+      views: number
+    }
+
     interface SolutionVoPage {
       records: SolutionVo[];
       total: number;

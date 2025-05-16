@@ -14,6 +14,7 @@ import com.sakura.oj.model.entity.ProblemSolution;
 import com.sakura.oj.model.entity.SolutionTag;
 import com.sakura.oj.model.entity.User;
 import com.sakura.oj.model.vo.ProblemSolutionVo;
+import com.sakura.oj.model.vo.RecentlySolutionVo;
 import com.sakura.oj.service.ProblemSolutionService;
 import com.sakura.oj.service.SolutionTagService;
 import com.sakura.oj.service.UserService;
@@ -22,10 +23,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
@@ -121,6 +119,34 @@ public class ProblemSolutionController {
             }
         }
         return ResultUtils.success(problemSolutionId);
+    }
+
+    /**
+     * 获取最近发布的题解列表
+     *
+     * @return {@link BaseResponse}<{@link List<RecentlySolutionVo>}>
+     */
+    @GetMapping("get/recently/list")
+    public BaseResponse<List<RecentlySolutionVo>> getRecentlySolutionList() {
+        List<RecentlySolutionVo> recentlySolutionList = problemSolutionService.getRecentlySolutionList();
+        return ResultUtils.success(recentlySolutionList);
+    }
+
+    /**
+     * 获取题解详情
+     */
+    @GetMapping("get/detail/{solutionId}")
+    public BaseResponse<ProblemSolutionVo> getSolutionDetail(@PathVariable("solutionId") Long id) {
+        ProblemSolution problemSolution = problemSolutionService.getById(id);
+        if (problemSolution == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND_ERROR);
+        }
+        User author = userService.getById(problemSolution.getUserId());
+        ProblemSolutionVo problemSolutionVo = new ProblemSolutionVo();
+        BeanUtil.copyProperties(problemSolution, problemSolutionVo);
+        problemSolutionVo.setUsername(author.getUserName());
+        problemSolutionVo.setAvatar(author.getUserAvatar());
+        return ResultUtils.success(problemSolutionVo);
     }
 
 }

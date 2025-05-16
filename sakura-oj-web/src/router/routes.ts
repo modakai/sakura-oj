@@ -117,6 +117,16 @@ export const routes: RouteRecordRaw[] = [
           isLogin: true,
           hidden: true
         }
+      },
+      {
+        path: '/solution/:solutionId',
+        name: 'solutionDetail',
+        component: () => import('@/views/problem/SolutionDetail.vue'),
+        meta: {
+          title: '题解详情',
+          isLogin: false, // 题解详情通常不需要登录即可查看
+          hidden: true
+        }
       }
     ]
   }
