@@ -12,7 +12,7 @@
         <template #first>
           <div class="left-pane">
             <a-tabs default-active-key="problem" type="line" class="problem-tabs" @change="handleTabChange">
-              <a-tab-pane key="problem">
+              <a-tab-pane key="problem" >
                 <template #title><icon-file /> 题目描述</template>
                 <div class="tab-content">
                   <div class="problem-header">
@@ -42,7 +42,7 @@
                 </div>
               </a-tab-pane>
 
-              <a-tab-pane key="solutions">
+              <a-tab-pane key="solutions" >
                 <template #title><icon-book /> 题解</template>
                 <div class="tab-content solutions-container">
                   <SolutionList 
@@ -70,9 +70,9 @@
               ref="codeEditorRef"
               v-model="editorCode"
               :language="selectedLanguage"
-              :height="editorHeight"
               :options="{ minimap: { enabled: false } }"
               @language-change="handleLanguageChange"
+              style="flex: 1;"
             />
             <div class="editor-footer">
               <a-button @click="runCode" disabled>
@@ -88,7 +88,7 @@
               </a-button>
             </div>
             <!-- 运行/提交结果显示区域 -->
-            <div class="result-area">
+            <div class="result-area" style="display: none;">
               <a-spin :loading="judging">
                 <!-- <template #icon><icon-loading /></template> -->
                 <template #element>
@@ -168,7 +168,7 @@ import { useEditorStore } from '@/stores/editor.ts'
 import { getProblemVoByIdApi } from '@/api/problem/problem'
 import CodeEditor from '@/components/CodeEditor.vue'
 import MarkdownViewer from '@/components/MarkdownViewer.vue'
-// import type { ProblemVO } from '@/api/problem/typing' // Remove or comment out this line
+
 import {
   IconFile,
   IconBook,
@@ -198,7 +198,6 @@ let submitTimer: number | null = null // 防抖定时器
 // -------- 布局相关 --------
 const splitSize = ref(0.5) // 分割面板比例
 const splitHeight = ref('100%') // 使用100%而非固定高度
-const editorHeight = ref(400) // 编辑器初始高度
 
 // -------- 提交记录相关 --------
 const submitRecordColumns = [
@@ -244,32 +243,6 @@ const submitRecordColumns = [
 const submitRecords = ref<API.Problem.SubmitVo[]>([])
 
 const solutionListRef = ref<InstanceType<typeof SolutionList> | null>(null)
-
-const calculateHeights = () => {
-  nextTick(() => {
-    // 动态计算编辑器高度
-    const rightPaneElement = document.querySelector('.right-pane')
-    if (rightPaneElement) {
-      const rightPanePaddingTop = parseFloat(getComputedStyle(rightPaneElement).paddingTop) || 0
-      const rightPanePaddingBottom =
-        parseFloat(getComputedStyle(rightPaneElement).paddingBottom) || 0
-      const editorFooterElement = document.querySelector('.editor-footer')
-      const resultAreaElement = document.querySelector('.result-area')
-      const editorFooterHeight = editorFooterElement?.clientHeight || 60
-      const resultAreaHeight = resultAreaElement?.clientHeight || 100
-      const rightPaneHeight = rightPaneElement.clientHeight
-
-      const calculatedHeight =
-        rightPaneHeight -
-        rightPanePaddingTop -
-        rightPanePaddingBottom -
-        editorFooterHeight -
-        resultAreaHeight -
-        10 // 减去一些边距
-      editorHeight.value = Math.max(200, calculatedHeight) // 最小高度200px
-    }
-  })
-}
 
 // -------- 计算属性 --------
 const difficultyColor = computed(() => {
@@ -477,12 +450,9 @@ const handleLoadSolutions = async (params: API.Problem.SolutionQueryRequest) => 
 // -------- 生命周期钩子 --------
 onMounted(() => {
   fetchProblemDetail()
-  calculateHeights() // Initial calculation
-  window.addEventListener('resize', calculateHeights)
 })
 
 onUnmounted(() => {
-  window.removeEventListener('resize', calculateHeights)
   if (pollTimer) {
     clearInterval(pollTimer)
     pollTimer = null
@@ -782,6 +752,7 @@ onUnmounted(() => {
   color: var(--color-text-3);
   width: 100%;
   overflow: auto; /* 添加滚动 */
+  scrollbar-width: none;
 }
 
 .solutions-container {
@@ -847,4 +818,9 @@ onUnmounted(() => {
   color: var(--color-text-1);
   font-family: 'Fira Code', monospace;
 }
+
+:deep(.arco-tabs-content, .solutions-container) {
+  scrollbar-width: none;
+}
+
 </style>
