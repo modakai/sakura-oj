@@ -57,7 +57,12 @@
                 <template #title><icon-history /> 提交记录</template>
                 <div class="tab-content submissions-container">
                   <!-- 用组件来显示，提交记录 -->
-                  <a-table :columns="submitRecordColumns" :data="submitRecords" :pagination="false" />
+                  <a-table 
+                    :columns="submitRecordColumns" 
+                    :data="submitRecords" 
+                    :pagination="false" 
+                    @rowClick="handleRowClick" 
+                  />
                 </div>
               </a-tab-pane>
             </a-tabs>
@@ -88,76 +93,101 @@
               </a-button>
             </div>
             <!-- 运行/提交结果显示区域 -->
-            <div class="result-area" style="display: none;">
-              <a-spin :loading="judging">
-                <!-- <template #icon><icon-loading /></template> -->
-                <template #element>
-                  <p v-if="judgingMessage">{{ judgingMessage }}</p>
-                  <p v-else-if="judging">正在判题中...</p>
-                  <template v-else-if="latestSubmit">
-                    <div class="result-header" :class="resultClass">
-                      <div class="result-status">{{ resultStatusText }}</div>
-                      <div class="result-info">
-                        <span>执行用时: {{ latestSubmit.judgeInfo?.time || 0 }} ms</span>
-                        <span>内存消耗: {{ latestSubmit.judgeInfo?.memory || 0 }} KB</span>
-                      </div>
-                    </div>
-
-                    <!-- 显示编译错误或运行错误信息 -->
-                    <div
-                      v-if="latestSubmit.status === 3 && latestSubmit.judgeInfo?.errorType"
-                      class="error-message"
-                    >
-                      <h4>{{ latestSubmit.judgeInfo.errorType }}</h4>
-                      <pre class="error-detail">{{ latestSubmit.judgeInfo.message }}</pre>
-                    </div>
-
-                    <!-- 失败用例信息 -->
-                    <div
-                      v-else-if="
-                        latestSubmit.status === 3 && latestSubmit.judgeInfo?.failedCases?.length
-                      "
-                      class="failed-cases"
-                    >
-                      <div class="failed-cases-header">
-                        <h4>失败用例信息:</h4>
-                      </div>
-                      <div
-                        v-for="(failedCase, index) in latestSubmit.judgeInfo.failedCases"
-                        :key="index"
-                        class="case-item"
-                      >
-                        <h4>
-                          用例 #{{ failedCase.caseIndex + 1 }}
-                          <a-tag :color="failedCaseColor(failedCase)">{{
-                            failedCase.reason
-                          }}</a-tag>
-                        </h4>
-                        <div class="case-content">
-                          <div class="case-input">
-                            <strong>输入:</strong>
-                            <pre>{{ failedCase.input }}</pre>
-                          </div>
-                          <div class="case-output">
-                            <strong>预期输出:</strong>
-                            <pre>{{ failedCase.expectedOutput }}</pre>
-                          </div>
-                          <div class="case-output">
-                            <strong>实际输出:</strong>
-                            <pre>{{ failedCase.actualOutput }}</pre>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </template>
-                  <p v-else>提交代码后，结果将显示在此处...</p>
-                </template>
-              </a-spin>
-            </div>
+            <!-- 原结果区域已移除，将在抽屉中显示 -->
           </div>
         </template>
       </a-split>
     </a-spin>
+    
+    <!-- 运行/提交结果抽屉 -->
+    <a-drawer 
+      :visible="resultDrawerVisible"
+      @cancel="resultDrawerVisible = false"
+      @ok="resultDrawerVisible = false"
+      title="运行/提交结果"
+      width="800px"
+      unmountOnClose
+    >
+      <a-spin :loading="judging" style="width: 100%;">
+        <template #element>
+          <p v-if="judgingMessage">{{ judgingMessage }}</p>
+          <p v-else-if="judging">正在判题中...</p>
+          <template v-else-if="latestSubmit">
+            <!-- 判题结果状态 -->
+            <div :class="['result-status-line', resultClass]">
+              <div class="result-status">{{ resultStatusText }}</div>
+            </div>
+            <!-- 执行用时和内存消耗 -->
+            <div class="result-info-line">
+              <div class="result-info">
+                <span>执行用时: {{ latestSubmit.judgeInfo?.time || 0 }} ms</span>
+                <span>内存消耗: {{ latestSubmit.judgeInfo?.memory || 0 }} KB</span>
+              </div>
+            </div>
+
+            <!-- 显示编译错误或运行错误信息 -->
+            <div
+              v-if="latestSubmit.status === 3 && latestSubmit.judgeInfo?.errorType"
+              class="error-message"
+            >
+              <h4>{{ latestSubmit.judgeInfo.errorType }}</h4>
+              <pre class="error-detail">{{ latestSubmit.judgeInfo.message }}</pre>
+            </div>
+
+            <!-- 失败用例信息 -->
+            <div
+              v-else-if="
+                latestSubmit.status === 3 && latestSubmit.judgeInfo?.failedCases?.length
+              "
+              class="failed-cases"
+            >
+              <div class="failed-cases-header">
+                <h4>失败用例信息:</h4>
+              </div>
+              <div
+                v-for="(failedCase, index) in latestSubmit.judgeInfo.failedCases"
+                :key="index"
+                class="case-item"
+              >
+                <h4>
+                  用例 #{{ failedCase.caseIndex + 1 }}
+                  <a-tag :color="failedCaseColor(failedCase)">{{
+                    failedCase.reason
+                  }}</a-tag>
+                </h4>
+                <div class="case-content">
+                  <div class="case-input">
+                    <strong>输入:</strong>
+                    <pre>{{ failedCase.input }}</pre>
+                  </div>
+                  <div class="case-output">
+                    <strong>预期输出:</strong>
+                    <pre>{{ failedCase.expectedOutput }}</pre>
+                  </div>
+                  <div class="case-output">
+                    <strong>实际输出:</strong>
+                    <pre>{{ failedCase.actualOutput }}</pre>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- 显示提交的代码 -->
+            <div v-if="latestSubmit?.code" class="submitted-code-area">
+              <h4>提交的代码:</h4>
+              <MonacoEditor
+                :model-value="latestSubmit.code"
+                :language="latestSubmit.language.toLowerCase()"
+                :options="{ readOnly: true, minimap: { enabled: false } }"
+                style="height: 400px;"
+              />
+            </div>
+
+          </template>
+          <p v-else>提交代码后，结果将显示在此处...</p>
+        </template>
+      </a-spin>
+    </a-drawer>
   </div>
 </template>
 
@@ -168,6 +198,7 @@ import { useEditorStore } from '@/stores/editor.ts'
 import { getProblemVoByIdApi } from '@/api/problem/problem'
 import CodeEditor from '@/components/CodeEditor.vue'
 import MarkdownViewer from '@/components/MarkdownViewer.vue'
+import MonacoEditor from '@/components/MonacoEditor.vue'
 
 import {
   IconFile,
@@ -176,7 +207,7 @@ import {
   IconPlayArrow,
   IconCheck,
 } from '@arco-design/web-vue/es/icon'
-import { Tag, Message } from '@arco-design/web-vue'
+import { Tag, Message, Drawer } from '@arco-design/web-vue'
 import { problemSubmitApi, getSubmitDetailApi, getSubmitListPageVoApi } from '@/api/problem/submit'
 import SolutionList from '@/components/SolutionList.vue'
 import { getSolutionListPageVoApi } from '@/api/problem/solution'
@@ -194,6 +225,9 @@ const submitting = ref(false) // 是否正在提交代码
 const judging = ref(false) // 是否正在判题
 const judgingMessage = ref() // 判题提示信息
 let submitTimer: number | null = null // 防抖定时器
+
+// 控制结果抽屉的显示
+const resultDrawerVisible = ref(false);
 
 // -------- 布局相关 --------
 const splitSize = ref(0.5) // 分割面板比例
@@ -327,7 +361,7 @@ const debounce = (fn: Function, delay: number) => {
 }
 
 // 添加结果相关状态
-const latestSubmit = ref<any>(null)
+const latestSubmit = ref<API.Problem.SubmitVo | null>(null) // 明确类型
 // 轮询计时器
 let pollTimer: number | null = null
 
@@ -381,6 +415,9 @@ const submitCode = debounce(async () => {
     pollTimer = null
   }
 
+  // 清除之前的latestSubmit
+  latestSubmit.value = null;
+
   try {
     // 提交代码
     const res = await problemSubmitApi({
@@ -409,9 +446,10 @@ const submitCode = debounce(async () => {
             judging.value = false
             judgingMessage.value = ''
 
-            // 显示结果提示
+            // 显示结果提示并打开抽屉
             const isSuccess = submitRes.data.status === 2
             Message[isSuccess ? 'success' : 'error'](isSuccess ? '提交成功' : '提交失败')
+            resultDrawerVisible.value = true; // 打开抽屉
           }
         }
       } catch (error) {
@@ -425,6 +463,34 @@ const submitCode = debounce(async () => {
     submitting.value = false
   }
 }, 500) // 500ms防抖
+
+// 处理提交记录行点击
+const handleRowClick = async (record: API.Problem.SubmitVo) => {
+  if (!record.id) return; // 确保有提交ID
+
+  // 显示加载状态并打开抽屉
+  judging.value = true;
+  judgingMessage.value = '正在加载判题详情...';
+  latestSubmit.value = null; // 清除之前的旧结果
+  resultDrawerVisible.value = true; // 打开抽屉
+
+  try {
+    const res = await getSubmitDetailApi(record.id);
+    if (res.code === 0 && res.data) {
+      latestSubmit.value = res.data;
+    } else {
+      Message.error(res.message || '获取判题详情失败');
+      resultDrawerVisible.value = false; // 关闭抽屉
+    }
+  } catch (error: any) {
+    console.error('获取判题详情异常:', error);
+    Message.error(error.message || '获取判题详情异常');
+    resultDrawerVisible.value = false; // 关闭抽屉
+  } finally {
+    judging.value = false;
+    judgingMessage.value = ''; // 清除加载提示
+  }
+}
 
 const runCode = () => {
   // 功能暂未实现，按钮已禁用
@@ -453,10 +519,9 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  if (pollTimer) {
-    clearInterval(pollTimer)
-    pollTimer = null
-  }
+  // 清理定时器
+  if (submitTimer) clearTimeout(submitTimer)
+  if (pollTimer) clearInterval(pollTimer as number)
 })
 </script>
 
@@ -638,110 +703,98 @@ onUnmounted(() => {
   margin-top: 8px;
 }
 
+/* 调整抽屉内容样式 */
+/* .drawer-result-content {
+  padding: 16px;
+} */
+
+/* 隐藏原来的结果区域 */
 .result-area {
-  margin-top: 10px;
-  padding: 12px;
-  background-color: var(--color-fill-1);
-  border-radius: 4px;
-  min-height: 80px; /* 预留高度 */
-  color: var(--color-text-3);
-  font-size: 13px;
-  flex-shrink: 0; /* 防止结果区域被压缩 */
-  display: flex;
-  align-items: flex-start; /* 修改为顶部对齐 */
-  justify-content: flex-start; /* 修改为左对齐 */
-  flex-direction: column; /* 修改为竖向排列 */
-  width: 100%;
-  overflow-y: auto;
-  max-height: 300px; /* 最大高度 */
+  display: none;
 }
 
-.result-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
+.result-status-line {
   padding: 8px 0;
-  border-bottom: 1px solid var(--color-border);
+  /* border-bottom: 1px solid var(--color-border-2); */
+  margin-bottom: 10px;
+}
+
+.result-info-line {
+  padding: 8px 0;
+  /* border-bottom: 1px solid var(--color-border-2); */
   margin-bottom: 10px;
 }
 
 .result-status {
-  font-weight: 600;
-  font-size: 14px;
+  font-size: 18px;
+  font-weight: bold;
 }
 
-.result-info {
-  display: flex;
-  gap: 12px;
-  color: var(--color-text-3);
+.result-info span {
+  margin-right: 20px; /* Adjusted from margin-left to margin-right for spacing between time and memory */
+  color: var(--color-text-2);
 }
 
-.result-header.success .result-status {
-  color: var(--color-success);
-}
-
-.result-header.error .result-status {
-  color: var(--color-danger);
-}
-
+.error-message,
 .failed-cases {
-  width: 100%;
+  margin-top: 10px;
+}
+
+.error-detail,
+.case-input pre,
+.case-output pre {
+  background-color: var(--color-fill-1);
+  padding: 10px;
+  border-radius: 4px;
+  white-space: pre-wrap; /* 保持换行和空格 */
+  word-break: break-all; /* 长单词换行 */
+  overflow: auto; /* 允许滚动 */
 }
 
 .failed-cases-header {
-  margin-bottom: 12px;
-}
-
-.failed-cases-header h4 {
-  font-size: 14px;
-  color: var(--color-text-1);
+  margin-bottom: 10px;
 }
 
 .case-item {
-  margin-bottom: 16px;
-  background-color: var(--color-fill-1);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-2);
   border-radius: 4px;
-  padding: 12px;
+  padding: 10px;
+  margin-bottom: 10px;
 }
 
 .case-item h4 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 500;
-  margin-bottom: 10px;
-  color: var(--color-text-1);
+  margin-top: 0;
+  margin-bottom: 5px;
 }
 
 .case-content {
-  font-family: 'Fira Code', monospace;
-  font-size: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 10px;
 }
 
 .case-input,
 .case-output {
-  margin-bottom: 8px;
+  /* background-color: var(--color-fill-2); */
+  background-color: var(--color-fill-2); /* Add background color */
+  padding: 10px;
+  border-radius: 4px;
+  /* overflow: auto; */
 }
 
 .case-input strong,
 .case-output strong {
   display: block;
-  margin-bottom: 4px;
-  color: var(--color-text-2);
-  font-weight: 500;
+  margin-bottom: 5px;
 }
 
-.case-content pre {
-  background-color: var(--color-fill-2);
-  padding: 8px;
-  border-radius: 4px;
-  overflow-x: auto;
-  margin: 0;
-  line-height: 1.4;
-  font-size: 12px;
+/* 成功和失败状态的颜色 */
+.result-status-line.success .result-status {
+  color: var(--color-success-6);
+}
+
+.result-status-line.error .result-status {
+  color: var(--color-danger-6);
 }
 
 .solutions-container,
@@ -802,7 +855,7 @@ onUnmounted(() => {
 
 .error-message h4 {
   font-size: 14px;
-  color: var(--color-danger);
+  color: var(--color-danger);;
   margin-bottom: 8px;
 }
 
@@ -810,7 +863,7 @@ onUnmounted(() => {
   background-color: var(--color-fill-2);
   padding: 12px;
   border-radius: 4px;
-  border-left: 3px solid var(--color-danger);
+  border-left: 3px solid var(--color-danger);;
   overflow-x: auto;
   white-space: pre-wrap;
   font-size: 12px;
@@ -821,6 +874,21 @@ onUnmounted(() => {
 
 :deep(.arco-tabs-content, .solutions-container) {
   scrollbar-width: none;
+}
+
+.submitted-code-area {
+  margin-top: 20px;
+}
+
+.submitted-code-area h4 {
+  font-size: 14px;
+  margin-bottom: 10px;
+  color: var(--color-text-1);
+}
+
+/* Adjust Monaco Editor container height */
+.submitted-code-area .monaco-editor-container {
+  height: 400px; /* Or any desired fixed height */
 }
 
 </style>

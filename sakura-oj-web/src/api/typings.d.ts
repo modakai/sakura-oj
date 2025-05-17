@@ -239,6 +239,7 @@ declare namespace API {
         actualOutput: string
         reason: string
       }>
+      errorType?: string;
     }
 
     interface SubmitVo {
