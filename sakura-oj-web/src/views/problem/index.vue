@@ -265,7 +265,7 @@ onMounted(() => {
 <style scoped>
 
 .problem-card {
-  min-height: calc(100vh - 40px);
+  max-height: calc(100vh - 140px);
 }
 
 .card-title {
