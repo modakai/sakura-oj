@@ -2,58 +2,37 @@
   <!-- 背景 -->
   <rect width="800" height="600" fill="#f8f9fa" opacity="0.1"/>
   
-  <!-- 电脑屏幕 -->
-  <rect x="250" y="100" width="300" height="200" rx="10" fill="#4b70e2"/>
-  <rect x="260" y="110" width="280" height="180" rx="5" fill="#ffffff"/>
+  <!-- 卡通机器人 -->
+  <rect x="350" y="250" width="100" height="120" rx="10" fill="#42a5f5"/> <!-- 身体 -->
+  <rect x="370" y="230" width="60" height="30" rx="5" fill="#42a5f5"/> <!-- 头部 -->
+  <circle cx="385" cy="245" r="5" fill="#fff"/> <!-- 左眼 -->
+  <circle cx="415" cy="245" r="5" fill="#fff"/> <!-- 右眼 -->
+  <rect x="360" y="370" width="20" height="50" rx="5" fill="#42a5f5"/> <!-- 左腿 -->
+  <rect x="420" y="370" width="20" height="50" rx="5" fill="#42a5f5"/> <!-- 右腿 -->
+  <rect x="330" y="280" width="20" height="60" rx="5" fill="#42a5f5"/> <!-- 左臂 -->
+  <rect x="450" y="280" width="20" height="60" rx="5" fill="#42a5f5"/> <!-- 右臂 -->
+
+  <!-- 机器人手中的代码块 -->
+  <rect x="470" y="290" width="80" height="40" rx="5" fill="#263238" opacity="0.9"/>
+  <text x="480" y="310" font-family="monospace" font-size="12" fill="#c5e91b">def solve():</text>
+  <text x="485" y="325" font-family="monospace" font-size="12" fill="#c5e91b">  pass</text>
+
+  <!-- 周围的编程符号和樱花 -->
+  <text x="200" y="150" font-family="monospace" font-size="30" fill="#1e90ff" opacity="0.7">import</text>
+  <text x="600" y="180" font-family="monospace" font-size="30" fill="#ff69b4" opacity="0.7">class {}</text>
+  <text x="150" y="400" font-family="monospace" font-size="30" fill="#1e90ff" opacity="0.7">&lt;html&gt;</text>
+  <text x="650" y="420" font-family="monospace" font-size="30" fill="#ff69b4" opacity="0.7">[array]</text>
+
+  <!-- 飘落的樱花花瓣 -->
+  <circle cx="100" cy="80" r="8" fill="#ffb7c5" opacity="0.6"/>
+  <circle cx="700" cy="80" r="8" fill="#ffb7c5" opacity="0.6"/>
+  <circle cx="50" cy="200" r="8" fill="#ffb7c5" opacity="0.6"/>
+  <circle cx="750" cy="200" r="8" fill="#ffb7c5" opacity="0.6"/>
+  <circle cx="150" cy="500" r="8" fill="#ffb7c5" opacity="0.6"/>
+  <circle cx="650" cy="500" r="8" fill="#ffb7c5" opacity="0.6"/>
+  <circle cx="400" cy="100" r="8" fill="#ffb7c5" opacity="0.6"/>
+  <circle cx="400" cy="550" r="8" fill="#ffb7c5" opacity="0.6"/>
   
-  <!-- 代码行 -->
-  <rect x="280" y="130" width="120" height="10" rx="2" fill="#ff69b4" opacity="0.7"/>
-  <rect x="280" y="150" width="180" height="10" rx="2" fill="#1e90ff" opacity="0.6"/>
-  <rect x="280" y="170" width="150" height="10" rx="2" fill="#ff69b4" opacity="0.7"/>
-  <rect x="280" y="190" width="200" height="10" rx="2" fill="#1e90ff" opacity="0.6"/>
-  <rect x="280" y="210" width="100" height="10" rx="2" fill="#ff69b4" opacity="0.7"/>
-  <rect x="280" y="230" width="170" height="10" rx="2" fill="#1e90ff" opacity="0.6"/>
-  
-  <!-- 电脑底座 -->
-  <rect x="320" y="300" width="160" height="20" fill="#4b70e2"/>
-  <rect x="370" y="320" width="60" height="10" fill="#4b70e2"/>
-  
-  <!-- 樱花树 -->
-  <line x1="600" y1="400" x2="600" y2="250" stroke="#8B4513" stroke-width="10"/>
-  <line x1="600" y1="320" x2="630" y2="290" stroke="#8B4513" stroke-width="6"/>
-  <line x1="600" y1="350" x2="570" y2="320" stroke="#8B4513" stroke-width="6"/>
-  <line x1="600" y1="280" x2="640" y2="250" stroke="#8B4513" stroke-width="6"/>
-  <line x1="600" y1="300" x2="560" y2="270" stroke="#8B4513" stroke-width="6"/>
-  
-  <!-- 樱花花瓣 -->
-  <circle cx="640" cy="240" r="15" fill="#ffb7c5"/>
-  <circle cx="660" cy="250" r="15" fill="#ffb7c5"/>
-  <circle cx="650" cy="230" r="15" fill="#ffb7c5"/>
-  <circle cx="670" cy="235" r="15" fill="#ffb7c5"/>
-  
-  <circle cx="550" cy="260" r="15" fill="#ffb7c5"/>
-  <circle cx="530" cy="270" r="15" fill="#ffb7c5"/>
-  <circle cx="540" cy="250" r="15" fill="#ffb7c5"/>
-  <circle cx="520" cy="255" r="15" fill="#ffb7c5"/>
-  
-  <circle cx="640" cy="290" r="15" fill="#ffb7c5"/>
-  <circle cx="660" cy="300" r="15" fill="#ffb7c5"/>
-  <circle cx="650" cy="280" r="15" fill="#ffb7c5"/>
-  
-  <circle cx="550" cy="320" r="15" fill="#ffb7c5"/>
-  <circle cx="530" cy="330" r="15" fill="#ffb7c5"/>
-  <circle cx="540" cy="310" r="15" fill="#ffb7c5"/>
-  
-  <!-- 代码符号 -->
-  <text x="150" y="180" font-family="monospace" font-size="40" fill="#1e90ff">&lt;/&gt;</text>
-  <text x="150" y="230" font-family="monospace" font-size="30" fill="#ff69b4">{}</text>
-  <text x="120" y="280" font-family="monospace" font-size="35" fill="#1e90ff">if()</text>
-  
-  <!-- 浮动数字 -->
-  <text x="680" y="180" font-family="monospace" font-size="20" fill="#1e90ff">01</text>
-  <text x="700" y="210" font-family="monospace" font-size="20" fill="#ff69b4">10</text>
-  <text x="660" y="240" font-family="monospace" font-size="20" fill="#1e90ff">01</text>
-  
-  <!-- 下方留白用于文本 -->
-  <rect x="200" y="450" width="400" height="5" rx="2" fill="#ff69b4" opacity="0.3"/>
+  <!-- 地面的影子/简单线条 -->
+   <rect x="200" y="580" width="400" height="5" rx="2" fill="#8B4513" opacity="0.3"/>
 </svg> 
