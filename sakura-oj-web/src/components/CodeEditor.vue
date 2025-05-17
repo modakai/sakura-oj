@@ -113,7 +113,7 @@ const emit = defineEmits<CodeEditorEmits>()
 
 // -------- State --------
 const code = ref(props.modelValue)
-const currentLanguage = ref(props.language?.toLowerCase() || editorStore.selectedLanguage)
+const currentLanguage = ref(editorStore.selectedLanguage)
 const currentTheme = ref<'vs' | 'vs-dark' | 'hc-black' | 'hc-light'>(props.theme)
 const readOnly = ref(props.readOnly)
 const editorInstance = ref<Monaco.editor.IStandaloneCodeEditor | null>(null)
@@ -162,8 +162,8 @@ watch(() => props.modelValue, (newValue) => {
 })
 
 watch(() => props.language, (newValue) => {
-  if (newValue && newValue.toLowerCase() !== currentLanguage.value) {
-    currentLanguage.value = newValue.toLowerCase()
+  if (newValue && newValue !== currentLanguage.value) {
+    currentLanguage.value = newValue
   }
 }, { immediate: true })
 
@@ -198,9 +198,9 @@ const handleChange = (value: string) => {
 }
 
 const handleLanguageChange = (value: string) => {
-  currentLanguage.value = value.toLowerCase()
-  editorStore.setSelectedLanguage(value.toLowerCase())
-  emit('language-change', value.toLowerCase())
+  currentLanguage.value = value
+  editorStore.setSelectedLanguage(value)
+  emit('language-change', value)
 }
 
 // -------- Actions --------

@@ -9,9 +9,9 @@ interface LanguageOption {
 // 定义系统支持的语言
 export const SUPPORTED_LANGUAGES: LanguageOption[] = [
   { value: 'Java', label: 'Java' },
-  { value: 'Go', label: 'Golang' },
-  { value: 'C++', label: 'C++' },
-  { value: 'Python3', label: 'Python3' },
+  // { value: 'Go', label: 'Golang' },
+  // { value: 'C++', label: 'C++' },
+  // { value: 'Python', label: 'Python3' },
 ];
 
 const LOCAL_STORAGE_KEY = 'sakura-editor-language'
@@ -21,7 +21,7 @@ export const useEditorStore = defineStore('editor', () => {
   const getInitialLang = (): string => {
     try {
       const savedLang = localStorage.getItem(LOCAL_STORAGE_KEY)
-      return savedLang ? savedLang.toLowerCase() : 'Java'
+      return savedLang ? savedLang : 'Java'
     } catch (e) {
       return 'Java'
     }

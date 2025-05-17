@@ -27,7 +27,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: '',
-  language: 'java',
+  language: 'Java',
   theme: 'vs-dark',
   readOnly: false,
   options: () => ({})
@@ -49,7 +49,7 @@ onMounted(() => {
   if (editorContainer.value) {
     const defaultOptions: monaco.editor.IStandaloneEditorConstructionOptions = {
       value: props.modelValue,
-      language: props.language,
+      language: props.language.toLowerCase(),
       theme: props.theme,
       automaticLayout: true,
       scrollBeyondLastLine: false,
@@ -92,7 +92,7 @@ watch(() => props.language, (newLanguage) => {
   if (editor) {
     const model = editor.getModel()
     if (model) {
-      monaco.editor.setModelLanguage(model, newLanguage)
+      monaco.editor.setModelLanguage(model, newLanguage.toLocaleLowerCase())
     }
   }
 })
