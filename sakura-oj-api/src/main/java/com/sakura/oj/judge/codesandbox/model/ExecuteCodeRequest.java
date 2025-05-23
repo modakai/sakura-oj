@@ -25,4 +25,5 @@ public class ExecuteCodeRequest implements Serializable {
     private String code;
     private List<String> inputList;
     private String language;
+    private String url;
 }

@@ -16,3 +16,6 @@ mybatis-plus:
   configuration:
     # 生产环境关闭日志
     log-impl: ''
+
+codesandbox:
+  url: http://sakura-oj-sandbox:9999/sandbox/execute

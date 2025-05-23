@@ -48,6 +48,11 @@ public class RemoteJudgeService implements JudgeService {
     @Value("${codesandbox.type:example}")
     private String type;
 
+    @Setter
+    @Value("${codesandbox.url}")
+    private String judgeUrl;
+
+
     @Override
     public List<JudgeResponse> judge(Long submitId) {
         // 1) 根据传入的提交id查询 对应的题目提交信息
@@ -86,7 +91,7 @@ public class RemoteJudgeService implements JudgeService {
         // 4）调用沙箱服务，执行代码，得到执行结果
         CodeSandbox codeSandbox = CodeSandboxFactory.newInstance(type);
         CodeSandboxProxy codeSandboxProxy = new CodeSandboxProxy(codeSandbox);
-        ExecuteCodeRequest executeCodeRequest = new ExecuteCodeRequest(code, inputList, language);
+        ExecuteCodeRequest executeCodeRequest = new ExecuteCodeRequest(code, inputList, language, judgeUrl);
         // 返回inputList的结果
         ExecuteCodeResponse executeCodeResponse = codeSandboxProxy.executeCode(executeCodeRequest);
         if (executeCodeResponse == null) {
