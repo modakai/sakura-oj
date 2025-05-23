@@ -1,11 +1,11 @@
 # 线上配置文件
 server:
-  port: 8101
+  port: 8127
 spring:
   # 数据库配置
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://mysql:3306/my_db
+    url: jdbc:mysql://mysql:3306/sakura_oj
     username: root
     password: 123abc
   # Redis 配置

@@ -12,13 +12,6 @@ spring:
   # 数据库配置
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3306/sakura_oj
-    username: root
-    password: root
-  redis:
-    database: 0
-    host: 127.0.0.1
-    port: 6379
   # 文件上传
   servlet:
     multipart:
@@ -33,7 +26,6 @@ server:
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
-    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
   global-config:
     db-config:
       logic-delete-field: isDelete # 全局逻辑删除的实体字段名
@@ -51,9 +43,6 @@ wx:
     config-storage:
       http-client-type: HttpClient
       key-prefix: wx
-      redis:
-        host: 127.0.0.1
-        port: 6379
       type: Memory
   # 微信开放平台
   open:
@@ -65,8 +54,8 @@ oss:
   endpoint: 127.0.0.1:9000
   # 对应云厂商桶的绑定域名
   domain: ''
-  accessKey: 3VtZERVlcSnKlySXc9c9
-  secretKey: PY5MDmTwFtCvVdpJqzHy0cLDxepE2thfgl4bjXeZ
+  accessKey: ${OSS_ACCESS_KEY}
+  secretKey: ${OSS_SECRET_KEY}
   # 前缀
   prefix: ''
   # 存储空间名/桶名
@@ -101,5 +90,6 @@ auth:
   # 需要拦截的路径
   includePath:
     - /**
+
 codesandbox:
   type: remote

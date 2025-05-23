@@ -9,11 +9,11 @@ RUN mkdir -p /sakura/server/logs \
 
 WORKDIR /sakura/server
 
-ENV SERVER_PORT=8101 LANG=C.UTF-8 LC_ALL=C.UTF-8 JAVA_OPTS=""
+ENV SERVER_PORT=8127 LANG=C.UTF-8 LC_ALL=C.UTF-8 JAVA_OPTS=""
 
 EXPOSE ${SERVER_PORT}
 
-ADD ./target/sakura-oj-api-0.0.1-SNAPSHOT.jar ./app.jar
+ADD ./target/sakura-oj-api.jar ./app.jar
 
 ENTRYPOINT java -Dserver.port=${SERVER_PORT} \
            # 应用名称 如果想区分集群节点监控 改成不同的名称即可

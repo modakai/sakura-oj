@@ -145,3 +145,4 @@ fabric.properties
 
 /src/test/
 /**/rebel.xml
+/**/application-dev.yml
