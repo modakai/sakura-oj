@@ -70,7 +70,7 @@ pipeline {
                                 '''
                                 
                                 // 打包dist目录为制品
-                                sh 'tar -czvf sakura-oj-web-dist.tar.gz ./dist *'
+                                sh 'tar -czvf sakura-oj-web-dist.tar.gz ./dist'
                             }
                         }
                     }
@@ -190,7 +190,7 @@ pipeline {
                             sshCommand remote: remote, command: """
                                 cd /app/web
                                 tar -zxvf sakura-oj-web-dist.tar.gz
-                                rm -rf sakura-oj-web-dist.tar.gz dist
+                                rm -rf sakura-oj-web-dist.tar.gz
                                 echo "前端部署完成!"
                             """
                         }
