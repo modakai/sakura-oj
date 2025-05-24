@@ -122,8 +122,7 @@ pipeline {
                 }
             }
         }
-        stage('部署服务') {
-            stage('部署后端服务') {
+       stage('部署后端服务') {
                 steps {
                     script {
                         def remote = [:]
@@ -205,7 +204,6 @@ pipeline {
                     }
                 }
             }
-        }
     }
 
     post {
