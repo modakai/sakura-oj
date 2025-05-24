@@ -56,7 +56,7 @@ pipeline {
                         dir('./sakura-oj-web') {
                             sh 'ls -al'
                             withDockerContainer(
-                                image: 'node:16',
+                                image: 'node',
                                 args: '-v /var/node/cache:/root/.npm'
                             ) {
                                 sh 'node -v'
