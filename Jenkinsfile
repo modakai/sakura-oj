@@ -70,7 +70,7 @@ pipeline {
                                 '''
                                 
                                 // 打包dist目录为制品
-                                sh 'tar -czvf sakura-oj-web-dist.tar.gz ./dist'
+                                sh 'tar -czvf sakura-oj-web-dist.tar.gz ./dist/'
                             }
                         }
                     }
