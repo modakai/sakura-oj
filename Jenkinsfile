@@ -78,9 +78,7 @@ pipeline {
         success {
             cleanWs()
         }
-        error {
-            cleanWs()
-        }
+       
     }
 
   
