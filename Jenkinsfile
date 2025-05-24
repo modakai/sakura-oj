@@ -90,20 +90,40 @@ pipeline {
                         }
                         
                         // 先上传构建好的文件
-                        sshPut remote: remote, from: 'sakura-oj-api-artifact.tar.gz', into: '/app/'
+                        sshPut remote: remote, from: 'sakura-oj-api-artifact.tar.gz', into: '/app/service'
                         
-                        // 然后执行部署命令
-                        sshCommand remote: remote, command: '''
-                            cd /app/service
-                            tar -zxvf sakura-oj-api-artifact.tar.gz
-                            docker build -f Dockerfile -t sakura-oj-api:latest .
-                            docker rm -f sakura-oj-api || true
-                            docker run -d -p 8127:8127 --network=sakura-oj_sakura-oj --name sakura-oj-api sakura-oj-api:latest
-                            docker ps
-                            rm -rf sakura-oj-api-artifact.tar.gz
-                            echo "部署完成!"
-                        '''
                     }
+                }
+            }
+        }
+        stage('部署后端服务') {
+            steps {
+                script {
+                    def remote = [:]
+                    remote.name = 'server'
+                    remote.host = params.SERVER_HOST
+                    remote.allowAnyHosts = true
+
+                    withCredentials([usernamePassword(
+                        credentialsId: 'sakura-oj-service',
+                        usernameVariable: 'SSH_USER',
+                        passwordVariable: 'SSH_PASS'
+                    )]) {
+                        remote.user = "${env.SSH_USER}"
+                        remote.password = "${env.SSH_PASS}"
+                    }
+                    
+                    // 然后执行部署命令
+                    sshCommand remote: remote, command: '''
+                        cd /app/service
+                        tar -zxvf sakura-oj-api-artifact.tar.gz
+                        docker build -f Dockerfile -t sakura-oj-api:latest .
+                        docker rm -f sakura-oj-api || true
+                        docker run -d -p 8127:8127 --network=sakura-oj_sakura-oj --name sakura-oj-api sakura-oj-api:latest
+                        docker ps
+                        rm -rf sakura-oj-api-artifact.tar.gz
+                        echo "部署完成!"
+                    '''
                 }
             }
         }
