@@ -70,5 +70,18 @@ pipeline {
         }
     }
 
+    post {
+        always {
+            sh 'ls -al'
+        }
+        // 清理工作空间
+        success {
+            cleanWs()
+        }
+        error {
+            cleanWs()
+        }
+    }
+
   
 }
