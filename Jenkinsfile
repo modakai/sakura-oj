@@ -81,9 +81,14 @@ pipeline {
                         remote.host = params.SERVER_HOST
                         remote.allowAnyHosts = true
 
-                        def sshCreds = credentials('sakura-oj-service')
-                        remote.user = sshCreds.username
-                        remote.password = sshCreds.password
+                        withCredentials([usernamePassword(
+                            credentialsId: 'sakura-oj-service',
+                            usernameVariable: 'SSH_USER',
+                            passwordVariable: 'SSH_PASS'
+                        )]) {
+                            remote.user = "${env.SSH_USER}"
+                            remote.password = "${env.SSH_PASS}"
+                        }
                         
                         // 先上传构建好的文件
                         sshPut remote: remote, from: 'sakura-oj-api-artifact.tar.gz', into: '/app/'
