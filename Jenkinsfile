@@ -81,7 +81,7 @@ pipeline {
                         remote.host = params.SERVER_HOST
                         remote.allowAnyHosts = true
 
-                        def sshCreds = credentials('server-ssh-creds')
+                        def sshCreds = credentials('sakura-oj-service')
                         remote.user = sshCreds.username
                         remote.password = sshCreds.password
                         
