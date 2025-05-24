@@ -50,12 +50,6 @@ wx:
     appSecret: xxx
 # 对象存储
 oss:
-  # 对应云厂商的站点域名
-  endpoint: 127.0.0.1:9000
-  # 对应云厂商桶的绑定域名
-  domain: ''
-  accessKey: ${OSS_ACCESS_KEY}
-  secretKey: ${OSS_SECRET_KEY}
   # 前缀
   prefix: ''
   # 存储空间名/桶名

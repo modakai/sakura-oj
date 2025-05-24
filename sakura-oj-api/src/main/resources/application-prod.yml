@@ -19,9 +19,12 @@ mybatis-plus:
 
 # 对象存储
 oss:
+  # 对应云厂商桶的绑定域名
+  domain: ''
   # 对应云厂商的站点域名
   endpoint: sakura-minio:9000
-
+  accessKey: ${OSS_ACCESS_KEY}
+  secretKey: ${OSS_SECRET_KEY}
 
 codesandbox:
   url: http://sakura-oj-sandbox:9999/sandbox/execute
