@@ -4,7 +4,6 @@ import { fileURLToPath, URL } from 'node:url'
 import { loadEnv } from 'vite'
 import AutoImport from 'unplugin-auto-import/vite'
 
-
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   // 加载环境变量
@@ -33,7 +32,6 @@ export default defineConfig(({ mode }) => {
           globalsPropValue: true
         },
       }),
-      
     ],
     resolve: {
       alias: {

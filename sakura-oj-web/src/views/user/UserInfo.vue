@@ -595,7 +595,7 @@ const handleSolutionItemClick = (solution: API.Problem.RecentlySolutionVo) => {
                             class="calendar-week"
                           >
                             <a-tooltip
-                              v-for="(day, dayIndex) in week"
+                              v-for="(day) in week"
                               :key="day.date"
                               :content="getTooltipContent(day)"
                               mini
