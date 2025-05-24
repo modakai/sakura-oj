@@ -13,7 +13,7 @@ ENV SERVER_PORT=8127 LANG=C.UTF-8 LC_ALL=C.UTF-8 JAVA_OPTS=""
 
 EXPOSE ${SERVER_PORT}
 
-ADD ./target/sakura-oj-api.jar ./app.jar
+ADD ./sakura-oj-api.jar ./app.jar
 
 ENTRYPOINT java -Dserver.port=${SERVER_PORT} \
           -Dspring.profiles.active=prod \
