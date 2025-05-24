@@ -75,6 +75,7 @@ auth:
     - /**/auth/register
     - /**/auth/logout
     - /**/list/page/vo
+    - /tag/all
     - /**/statistic/score-rank
     - /**/statistic/hot-problems
     - /doc.html
