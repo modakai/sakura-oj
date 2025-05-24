@@ -119,7 +119,7 @@ pipeline {
                         tar -zxvf sakura-oj-api-artifact.tar.gz
                         docker build -f Dockerfile -t sakura-oj-api:latest .
                         docker rm -f sakura-oj-api || true
-                        docker run -d -p 8127:8127 --network sakura-oj--name sakura-oj-api sakura-oj-api:latest
+                        docker run -d -p 8127:8127 --network sakura-oj --name sakura-oj-api sakura-oj-api:latest
                         docker ps
                         rm -rf sakura-oj-api-artifact.tar.gz
                         echo "部署完成!"
