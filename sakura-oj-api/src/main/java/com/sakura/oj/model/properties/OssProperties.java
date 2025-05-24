@@ -1,16 +1,19 @@
 package com.sakura.oj.model.properties;
 
 import lombok.Data;
+import lombok.ToString;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
 /**
  * OSS对象存储 配置属性
+ *
  * @author sakura
  */
 @Data
 @Component
 @ConfigurationProperties(prefix = "oss")
+@ToString
 public class OssProperties {
 
     /**
