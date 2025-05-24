@@ -38,12 +38,35 @@ pipeline {
                         '''
                         
                         // 执行Maven打包
-                        sh 'mvn clean package -DskipTests'
+                        sh 'mvn clean package -P prod -DskipTests'
                     }
-                    sh 'ls -al'
                 }
             }
             
+        }
+
+        stage("制品打包") {
+            // 将dockerfile和对应的jar包打包
+            steps {
+                // jar包目录
+                dir('./sakura-oj-api/target') {
+                    sh 'tar -czvf sakura-oj-api-artifact.tar.gz ../Dockerfile sakura-oj-api.jar'
+                    sh 'ls -al'
+                    archiveArtifacts artifacts: 'sakura-oj-api-artifact.tar.gz',
+                                                allowEmptyArchive: true,
+                                                fingerprint: true,
+                                                onlyIfSuccessful: true
+                }
+            }
+        }
+
+
+        stage('上传文件至服务器') {
+            steps {
+                dir('./sakura-oj-api/target') {
+                    sh 'ls -al'
+                }
+            }
         }
     }
 

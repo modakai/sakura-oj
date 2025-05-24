@@ -23,6 +23,7 @@
         <cos-api.version>5.6.89</cos-api.version>
         <aws.sdk.version>2.28.22</aws.sdk.version>
         <aws.crt.version>0.31.3</aws.crt.version>
+        <active.profile>dev</active.profile>
     </properties>
     <dependencies>
         <dependency>
@@ -145,8 +146,32 @@
         </dependency>
     </dependencies>
 
+    <profiles>
+        <profile>
+            <id>dev</id>
+            <activation>
+                <activeByDefault>true</activeByDefault>
+            </activation>
+            <properties>
+                <active.profile>dev</active.profile>
+            </properties>
+        </profile>
+        <profile>
+            <id>prod</id>
+            <properties>
+                <active.profile>prod</active.profile>
+            </properties>
+        </profile>
+    </profiles>
+
     <build>
         <finalName>${project.artifactId}</finalName>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
