@@ -1,6 +1,11 @@
 pipeline {
     agent any
 
+    environment {
+        OSS_ACCESS_KEY = credentials('oss-access-key')
+        OSS_SECRET_KEY = credentials('oss-secret-key')
+    }
+    
     stages {
         stage('拉取后端代码') {
             steps {
@@ -37,8 +42,12 @@ pipeline {
                         </settings>' > ~/.m2/settings.xml
                         '''
                         
-                        // 执行Maven打包
-                        sh 'mvn clean package -P prod -DskipTests'
+                       // 执行Maven打包
+                        sh """
+                        mvn clean package -X -P prod -DskipTests \
+                        -DOSS_ACCESS_KEY=${env.OSS_ACCESS_KEY} \
+                        -DOSS_SECRET_KEY=${env.OSS_SECRET_KEY}
+                        """
                     }
                 }
             }
