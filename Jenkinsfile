@@ -6,10 +6,16 @@ pipeline {
             steps {
                 sh 'ls -al'
             }
+        }
 
-            dir('./sakura-oj-api') {
-                sh 'ls -al'
+        stage('Maven打包') {
+            steps {
+                dir('./sakura-oj-api') {
+                    // some block
+                    sh 'ls -al'
+                }
             }
+            
         }
     }
 
