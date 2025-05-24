@@ -43,7 +43,7 @@ pipeline {
                         '''
 
                         sh """
-                        mvn clean package -P prod -DskipTests 
+                        mvn clean package -P prod -DskipTests
                         """
                      
                     }
@@ -112,16 +112,23 @@ pipeline {
                     }
                     
                     // 然后执行部署命令
-                    sshCommand remote: remote, command: '''
+                    sshCommand remote: remote, command: """
                         cd /app/service
                         tar -zxvf sakura-oj-api-artifact.tar.gz
+
                         docker build -f Dockerfile -t sakura-oj-api:latest .
+
                         docker rm -f sakura-oj-api || true
-                        docker run -d -p 8127:8127 --network sakura-oj --name sakura-oj-api -e OSS_ACCESS_KEY=${OSS_ACCESS_KEY} -e OSS_SECRET_KEY=${OSS_SECRET_KEY} sakura-oj-api:latest
+
+                        docker run -d -p 8127:8127 --network sakura-oj --name sakura-oj-api \\
+                        -e OSS_ACCESS_KEY=${OSS_ACCESS_KEY} \\
+                        -e OSS_SECRET_KEY=${OSS_SECRET_KEY} \\
+                        sakura-oj-api:latest
+
                         docker ps
                         rm -rf sakura-oj-api-artifact.tar.gz
                         echo "部署完成!"
-                    '''
+                    """
                 }
             }
         }
