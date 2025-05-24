@@ -22,7 +22,7 @@ oss:
   # 对应云厂商桶的绑定域名
   domain: ''
   # 对应云厂商的站点域名
-  endpoint: 14.103.144.247:9000
+  endpoint: sakura-minio:9000
   accessKey: ${OSS_ACCESS_KEY}
   secretKey: ${OSS_SECRET_KEY}
 
