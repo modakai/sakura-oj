@@ -41,13 +41,15 @@ pipeline {
                             </mirrors>
                         </settings>' > ~/.m2/settings.xml
                         '''
-                        
-                       // 执行Maven打包
-                        sh """
-                        mvn clean package -P prod -DskipTests \
-                        -DOSS_ACCESS_KEY=${env.OSS_ACCESS_KEY} \
-                        -DOSS_SECRET_KEY=${env.OSS_SECRET_KEY}
-                        """
+                        withCredentials([string(credentialsId: 'oss-access-key', variable: 'ACCESS_KEY'), string(credentialsId: 'oss-secret-key', variable: 'SECRET_KEY')]) {
+                              // 执行Maven打包
+                            sh """
+                            mvn clean package -P prod -DskipTests \
+                            -DOSS_ACCESS_KEY=${env.ACCESS_KEY} \
+                            -DOSS_SECRET_KEY=${env.SECRET_KEY}
+                            """
+                        }
+                     
                     }
                 }
             }
@@ -119,7 +121,7 @@ pipeline {
                         tar -zxvf sakura-oj-api-artifact.tar.gz
                         docker build -f Dockerfile -t sakura-oj-api:latest .
                         docker rm -f sakura-oj-api || true
-                        docker run -d -p 8127:8127 --network sakura-oj --name sakura-oj-api -e OSS_ACCESS_KEY=${env.OSS_ACCESS_KEY} -e OSS_SECRET_KEY=${env.OSS_SECRET_KEY} sakura-oj-api:latest
+                        docker run -d -p 8127:8127 --network sakura-oj --name sakura-oj-api sakura-oj-api:latest
                         docker ps
                         rm -rf sakura-oj-api-artifact.tar.gz
                         echo "部署完成!"
