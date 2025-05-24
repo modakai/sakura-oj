@@ -73,7 +73,6 @@ pipeline {
         stage('上传文件至服务器') {
             steps {
                 dir('./sakura-oj-api/target') {
-                    sh 'ls -al'
                     // 将 sakura-oj-api-artifact.tar.gz 上传到服务器
                     script {
                         def remote = [:]
@@ -94,14 +93,14 @@ pipeline {
                         sshPut remote: remote, from: 'sakura-oj-api-artifact.tar.gz', into: '/app/'
                         
                         // 然后执行部署命令
-                        //  tar -zxvf sakura-oj-api-artifact.tar.gz
-                            // docker build -t sakura-oj-api:latest .
-                            // docker rm -f sakura-oj-api || true
-                            // docker run -d -p 80:80 --name sakura-oj-api sakura-oj-api:latest
                         sshCommand remote: remote, command: '''
-                            cd /app
+                            cd /app/service
                             tar -zxvf sakura-oj-api-artifact.tar.gz
-                            ls -al
+                            docker build -f Dockerfile -t sakura-oj-api:latest .
+                            docker rm -f sakura-oj-api || true
+                            docker run -d -p 8127:8127 --network=sakura-oj_sakura-oj --name sakura-oj-api sakura-oj-api:latest
+                            docker ps
+                            rm -rf sakura-oj-api-artifact.tar.gz
                             echo "部署完成!"
                         '''
                     }
