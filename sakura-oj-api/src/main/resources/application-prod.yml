@@ -2,13 +2,13 @@ spring:
   # 数据库配置
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://mysql:3306/sakura_oj
+    url: jdbc:mysql://sakura-mysql:3306/sakura_oj
     username: sakura
     password: sakura123
   # Redis 配置
   redis:
     database: 1
-    host: redis
+    host: sakura-redis
     port: 6379
     timeout: 5000
     password:
@@ -16,6 +16,12 @@ mybatis-plus:
   configuration:
     # 生产环境关闭日志
     log-impl: ''
+
+# 对象存储
+oss:
+  # 对应云厂商的站点域名
+  endpoint: sakura-minio:9000
+
 
 codesandbox:
   url: http://sakura-oj-sandbox:9999/sandbox/execute
