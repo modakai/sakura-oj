@@ -44,7 +44,7 @@ pipeline {
                         
                        // 执行Maven打包
                         sh """
-                        mvn clean package -X -P prod -DskipTests \
+                        mvn clean package -P prod -DskipTests \
                         -DOSS_ACCESS_KEY=${env.OSS_ACCESS_KEY} \
                         -DOSS_SECRET_KEY=${env.OSS_SECRET_KEY}
                         """
@@ -74,15 +74,38 @@ pipeline {
             steps {
                 dir('./sakura-oj-api/target') {
                     sh 'ls -al'
+                    // 将 sakura-oj-api-artifact.tar.gz 上传到服务器
+                    script {
+                        def remote = [:]
+                        remote.name = 'server'
+                        remote.host = params.SERVER_HOST
+                        remote.allowAnyHosts = true
+
+                        def sshCreds = credentials('server-ssh-creds')
+                        remote.user = sshCreds.username
+                        remote.password = sshCreds.password
+                        
+                        // 先上传构建好的文件
+                        sshPut remote: remote, from: 'sakura-oj-api-artifact.tar.gz', into: '/app/'
+                        
+                        // 然后执行部署命令
+                        //  tar -zxvf sakura-oj-api-artifact.tar.gz
+                            // docker build -t sakura-oj-api:latest .
+                            // docker rm -f sakura-oj-api || true
+                            // docker run -d -p 80:80 --name sakura-oj-api sakura-oj-api:latest
+                        sshCommand remote: remote, command: '''
+                            cd /app
+                            tar -zxvf sakura-oj-api-artifact.tar.gz
+                            ls -al
+                            echo "部署完成!"
+                        '''
+                    }
                 }
             }
         }
     }
 
     post {
-        always {
-            sh 'ls -al'
-        }
         // 清理工作空间
         success {
             cleanWs()
