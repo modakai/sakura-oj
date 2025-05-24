@@ -188,16 +188,18 @@ pipeline {
                             sshCommand remote: remote, command: """
                                 cd /app/web
                                 tar -zxvf sakura-oj-web-dist.tar.gz
+                                # 将nginx.conf文件移动到conf.d目录下
+                                mv nginx.conf conf.d/default.conf
                                 
                                 # 构建镜像
-                                docker build -t sakura-oj-web:latest .
+                                docker build -f Dockerfile -t sakura-oj-web:latest .
                                 
                                 # 停止并删除旧容器
                                 docker rm -f sakura-oj-web || true
                                 
                                 # 运行新容器
                                 docker run -d -p 80:80 --network sakura-oj --name sakura-oj-web \\
-                                -v /app/web/nginx.conf:/etc/nginx/nginx.conf \\
+                                -v /app/web/conf.d:/etc/nginx/conf.d \\
                                 -v /app/web/dist:/usr/share/nginx/html \\
                                 sakura-oj-web:latest
                                 
