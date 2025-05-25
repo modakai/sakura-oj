@@ -66,7 +66,7 @@ export default defineConfig(({ mode }) => {
       cors: true,
       proxy: {
         '/api': {
-          target: env.VITE_API_PROXY_URL || 'http://localhost:8127/api',
+          target: env.VITE_API_PROXY_URL || 'http://localhost:80/api',
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/api/, '')
         }
