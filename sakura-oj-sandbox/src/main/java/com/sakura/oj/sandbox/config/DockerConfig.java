@@ -40,7 +40,7 @@ public class DockerConfig implements DisposableBean {
             dockerHost = URI.create("npipe:////./pipe/docker_engine");
         } else {
             // Linux/Mac系统使用Unix socket
-            dockerHost = URI.create("unix:///var/run/docker.sock");
+           dockerHost = URI.create("unix:///var/run/docker.sock");
         }
         
         // 配置HTTP客户端

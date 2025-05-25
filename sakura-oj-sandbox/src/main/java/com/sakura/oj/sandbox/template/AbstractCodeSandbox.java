@@ -104,6 +104,7 @@ public abstract class AbstractCodeSandbox implements CodeSandbox {
                 response.setMessage("ACCEPTED");
 
             } catch (Exception e) {
+                log.error("代码沙箱执行异常", e);
                 return getErrorResponse("运行错误: " + e.getMessage(), CodeSandBoxStatusEnums.RUNTIME_ERROR);
             } finally {
                 // 5. 清理资源

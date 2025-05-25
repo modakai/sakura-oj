@@ -64,6 +64,7 @@
     </dependencies>
 
     <build>
+        <finalName>sakura-oj-sandbox</finalName>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

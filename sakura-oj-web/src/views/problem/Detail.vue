@@ -77,7 +77,7 @@
               :language="selectedLanguage"
               :options="{ minimap: { enabled: false } }"
               @language-change="handleLanguageChange"
-              style="flex: 1;"
+              style="flex: 1; height: 100%;"
             />
             <div class="editor-footer">
               <a-button @click="runCode" disabled>

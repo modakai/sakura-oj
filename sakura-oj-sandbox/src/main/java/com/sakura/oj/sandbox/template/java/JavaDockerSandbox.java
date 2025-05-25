@@ -22,6 +22,7 @@ import com.sakura.oj.sandbox.utils.ProcessUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StopWatch;
+import org.springframework.util.StringUtils;
 
 import javax.annotation.Resource;
 import java.io.ByteArrayInputStream;
@@ -54,7 +55,7 @@ public class JavaDockerSandbox extends AbstractCodeSandbox {
     private static final String CODE_FILE_NAME = "Main.java";
     private static final String GLOBAL_CODE_PATH = CommonConstant.GLOBAL_CODE_DIR;
     private static final String[] COMPILE_CMD = {"javac", "-encoding", "utf-8"};
-    private static final String[] RUN_CMD = {"java", "-cp", CommonConstant.SAND_BOX_CODE_DIR, "Main"};
+    private static final String[] RUN_CMD = {"java", "-cp", ".", "Main"};
 
     // 安全配置
     private static final List<String> BLACK_LIST = Arrays.asList("Files", "exec", "Runtime", "ProcessBuilder");
@@ -72,15 +73,36 @@ public class JavaDockerSandbox extends AbstractCodeSandbox {
 
     @Override
     protected String prepareWorkDirectory() {
-        String workDir = GLOBAL_CODE_PATH + File.separator + UUID.randomUUID();
-        FileUtil.mkdir(workDir);
-        return workDir;
+         String globalCodePath = GLOBAL_CODE_PATH;
+            if (StrUtil.isBlank(CommonConstant.WORKING_DIRECTORY)) {
+                globalCodePath = "/sakura/sandbox/tmpCode";
+            }
+            String workDir = globalCodePath + File.separator + UUID.randomUUID();
+            // 创建目录
+            File dir = new File(workDir);
+            dir.mkdirs();
+            
+            // 设置权限：所有用户可读写执行
+            dir.setReadable(true, false); // 所有用户可读
+            dir.setWritable(true, false); // 所有用户可写
+            dir.setExecutable(true, false); // 所有用户可执行
+            
+            log.info("创建工作目录: {}, 权限已设置为全局可读写执行", workDir);
+            return workDir;
     }
 
     @Override
     protected File saveCodeToFile(String code, String workDir) {
         String codePath = workDir + File.separator + CODE_FILE_NAME;
-        return FileUtil.writeString(code, codePath, StandardCharsets.UTF_8);
+        log.info("准备工作目录: {}", workDir);
+        File codeFile = FileUtil.writeString(code, codePath, StandardCharsets.UTF_8);
+        
+        // 设置文件权限：所有用户可读写
+        codeFile.setReadable(true, false);
+        codeFile.setWritable(true, false);
+        codeFile.setExecutable(true, false);
+        
+        return codeFile;
     }
 
     @Override
@@ -115,6 +137,9 @@ public class JavaDockerSandbox extends AbstractCodeSandbox {
      */
     @Override
     protected String createAndStartContainer(String codeDirPath) {
+        log.info("创建并启动Docker容器");
+        log.info("codeDirPath: {}",  codeDirPath);
+        log.info("SAND_BOX_CODE_DIR: {}",  CommonConstant.SAND_BOX_CODE_DIR);
         // 创建容器配置
         CreateContainerCmd containerCmd = dockerClient.createContainerCmd(DOCKER_IMAGE);
         HostConfig hostConfig = new HostConfig();
@@ -122,6 +147,7 @@ public class JavaDockerSandbox extends AbstractCodeSandbox {
         // 设置资源限制
         hostConfig.withMemory(CommonConstant.MEMORY_LIMIT);
         hostConfig.withCpuCount(CommonConstant.SAND_BOX_CPU);
+        hostConfig.withPrivileged(true);  // 添加特权模式
         hostConfig.withCapAdd(Capability.SYS_PTRACE);
         hostConfig.withBinds(new Bind(codeDirPath, new Volume(CommonConstant.SAND_BOX_CODE_DIR)));
 
@@ -134,6 +160,8 @@ public class JavaDockerSandbox extends AbstractCodeSandbox {
         CreateContainerResponse createContainerResponse = containerCmd
                 .withHostConfig(hostConfig)
                 .withName(containerName)
+                .withUser("root") // 指定使用root用户
+                .withWorkingDir(CommonConstant.SAND_BOX_CODE_DIR)
                 .withEnv("TERM=xterm")
                 .withAttachStdin(true)
                 .withAttachStderr(true)
@@ -161,12 +189,14 @@ public class JavaDockerSandbox extends AbstractCodeSandbox {
         String formattedInput = StrUtil.join("\r\n", (Object) inputArgs) + "\r\n";
 
         // 创建命令
+        log.info("运行命令：{}", Arrays.toString(RUN_CMD));
         ExecCreateCmdResponse execCmd = dockerClient.execCreateCmd(containerId)
                 .withCmd(RUN_CMD)
                 .withAttachStdin(true)
                 .withAttachStdout(true)
                 .withAttachStderr(true)
                 .exec();
+
 
         // 存储输出
         StringBuilder output = new StringBuilder();
