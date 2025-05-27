@@ -15,6 +15,20 @@ export function loginApi(params: API.AuthParams) {
 }
 
 /**
+ * 注册
+ * @param params 
+ * @returns 
+ */
+export function registerApi(params: API.UserLoginRequest) {
+  return usePost<string, API.UserLoginRequest>('/auth/register', params, {
+    // 设置为false的时候不会携带token
+    token: false,
+    // 是否开启全局请求loading
+    loading: true
+  })
+}
+
+/**
  * 登出
  * @returns 
  */

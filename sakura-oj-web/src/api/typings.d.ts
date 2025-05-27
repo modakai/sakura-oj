@@ -72,6 +72,7 @@ declare namespace API {
     userRole?: string
   }
 
+
   interface UserQueryRequest {
     current?: number
     pageSize?: number
@@ -94,6 +95,12 @@ declare namespace API {
     userName?: string
     userAvatar?: string
     userProfile?: string
+  }
+
+  interface UserLoginRequest {
+    userAccount: string
+    userPassword: string
+    checkPassword: string
   }
 
   interface Tag {

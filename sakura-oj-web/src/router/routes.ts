@@ -24,6 +24,13 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/views/Login.vue'),
     meta: { title: '登录', isLogin: false, hidden: true }
   },
+  // 注册页路由
+  {
+    path: '/register',
+    name: 'register',
+    component: () => import('@/views/Register.vue'),
+    meta: { title: '注册', isLogin: false, hidden: true }
+  },
   // 其他需要布局的页面，作为 BasicLayout 的子路由
   {
     path: '/',

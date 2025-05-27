@@ -58,10 +58,12 @@
             </a-button>
           </a-form-item>
           
-          <!-- <div class="register-link">
+          <div class="register-link">
             <span>还没有账号？</span>
-            <a-link>立即注册</a-link>
-          </div> -->
+            <router-link to="/register">
+              <a-link>立即注册</a-link>
+            </router-link>
+          </div>
         </a-form>
       </div>
     </div>
