@@ -158,12 +158,10 @@ const getTooltipContent = (day: { date: string; count: number }) => {
 
 // 计算每周的日期数组 (核心修改)
 const weeks = computed(() => {
-  if (!userId.value || (submissionCalendarData.value.length === 0 && !isLoadingCalendar.value)) {
-    return []
-  }
-
+  // 移除了条件判断，确保即使没有数据也显示日历
   const { startDateObj, endDateObj } = getCalendarDateRange()
   const result: { date: string; count: number }[][] = []
+  
   // 使用 API 返回的 submitDate
   const dataMap = new Map(
     submissionCalendarData.value
