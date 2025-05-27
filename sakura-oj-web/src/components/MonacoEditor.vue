@@ -135,7 +135,6 @@ defineExpose({
   width: 100%;
   height: 100%; /*让外部来决定高度*/
   border: 1px solid var(--color-border, #ccc);
-  border-radius: 4px;
   overflow: hidden;
 }
 </style> 

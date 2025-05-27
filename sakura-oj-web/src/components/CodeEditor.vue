@@ -334,6 +334,7 @@ defineExpose({
 .code-editor-content {
   width: 100%;
   /* MonacoEditor 会自动处理高度和滚动 */
+  height: 100%;
 }
 
 /* 微调 Select 样式 */
